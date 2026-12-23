@@ -29,3 +29,37 @@ GET /api/health повертає {"ok":true} без
 і фільтрацію за ідентифікатором із підтвердженої сесії.
 
 [Відповідність полів старої моделі](prisma/mapping.md)
+
+## Імпорт каталогу
+
+Встановіть також devDependencies. Укажіть папку поза Git з трьома CSV
+(UTF-8, кома, заголовок, десяткова крапка). Спершу перегляньте звіт.
+
+```sh
+npm run import -- ../imports
+npm run import -- ../imports --apply
+```
+
+Кожен файл містить status (DRAFT, CONFLICT або VERIFIED), sourceUrl
+(офіційне HTTP(S) посилання), verifiedAt (дата перевірки YYYY-MM-DD).
+Оператор звіряє джерело й умови вручну до встановлення VERIFIED.
+Імпортер перевіряє формат, не завантажує сторінки. Додаткові колонки:
+
+| Файл | Обов’язкові | Необов’язкові |
+|---|---|---|
+| universities.csv | id, name, countryCode, country, city, website | nativeName, dormCostEurPerMonth, avgLivingCostEurPerMonth |
+| programs.csv | id, universityId, title, officialProgrammeUrl, fieldOfStudy, fieldName, languageCode, language | titleUk, nativeTitle, degreeLevel, studyMode, durationMonths |
+| requirements.csv | programId, academicYear, applicantCategory | tuitionPerYear, currency, feeConditions, applicationOpens, applicationDeadline, minLanguageLevel, admissionsExamType, minGpaRequired, gradingScale, minNmtScore, notes |
+
+Стабільні ключі — id або трійка programId, academicYear, applicantCategory.
+Коди й ключі містять латинські літери, цифри, крапку, дефіс або підкреслення.
+Рік — початок набору. Для суми, включно з 0, потрібен код валюти ISO 4217,
+для бала — шкала. Відсутні необов’язкові поля очищаються до NULL.
+Назви довідників задаються під час створення коду. Повторний імпорт
+оновлює джерело цього рядка, залишаючи інші джерела без змін.
+Помилкові рядки пропускаються з причиною. Решта записуються разом
+лише з --apply. Помилка БД відкочує всю транзакцію.
+
+Для перевірки на порожній тестовій БД порівняйте кількість записів після
+перегляду й двох імпортів одного пакета. Другий імпорт має показати
+added=0 і changed=0. Перевірте NULL, нуль і відхилення невідомого universityId.

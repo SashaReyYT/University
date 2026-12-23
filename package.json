@@ -19,9 +19,11 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
+    "csv-parse": "7.0.3",
     "prisma": "6.19.3",
     "typescript": "5.9.3",
-    "vite": "7.3.8"
+    "vite": "7.3.8",
+    "zod": "4.6.7"
   },
   "overrides": {
     "@prisma/config": {
@@ -32,6 +34,7 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
-    "build": "prisma generate && vite build"
+    "build": "prisma generate && vite build",
+    "import": "node --env-file-if-exists=.env scripts/import-catalog.ts"
   }
 }
