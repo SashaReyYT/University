@@ -3,6 +3,10 @@ import react from '@vitejs/plugin-react'
 import api from './api/index'
 
 export default defineConfig({
+  server: {
+    watch: { ignored: ['**/.testpg/**'] },
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.testpg/**', '**/supabase/.temp/**'] },
+  },
   plugins: [
     react(),
     {

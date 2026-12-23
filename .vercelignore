@@ -1,0 +1,7 @@
+.env*
+.testpg/
+supabase/.temp/
+*.csv
+*.log
+dist/
+node_modules/

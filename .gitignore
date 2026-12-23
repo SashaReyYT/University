@@ -4,5 +4,6 @@ dist/
 !.env.example
 .vercel/
 .testpg/
+supabase/.temp/
 *.log
 *.csv
