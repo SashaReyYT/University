@@ -26,7 +26,7 @@ export function HelpFooter() {
   return (
     <>
       <footer className="container">
-        <span>ChooseUniversity · Демоверсія</span>
+        <span>ChooseUniversity</span>
         <button className="help" aria-haspopup="dialog" onClick={() => help.current?.showModal()}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
             <circle cx="8" cy="8" r="6.5" />
