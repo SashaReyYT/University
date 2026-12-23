@@ -59,6 +59,7 @@ export function AuthView({ register = false }: { register?: boolean }) {
         </form>
       )}
       <p>{register ? <Link to="/login">Увійти</Link> : <Link to="/register">Зареєструватися</Link>}</p>
+      {!register && <p><Link to="/forgot">Забув пароль?</Link></p>}
       <Link to="/catalog">До каталогу</Link>
     </main>
   )
