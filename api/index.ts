@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifiedOwner } from '../server/auth.js'
 import { readPreferences } from '../server/preferences.js'
+import { loadProfile, saveProfile } from '../server/profile.js'
 import { filterOptions, getProgramme, isSort, listProgrammes } from '../server/programmes.js'
 
 export default async function api(request: IncomingMessage, response: ServerResponse) {
@@ -9,18 +10,19 @@ export default async function api(request: IncomingMessage, response: ServerResp
   const id = /^\/api\/programmes\/([\w.-]{1,100})$/.exec(pathname)?.[1]
   const personal = pathname === '/api/recommendations'
   if (personal) response.setHeader('Cache-Control', 'private, no-store')
-  if (!personal && !id && !['/api/health', '/api/programmes', '/api/catalog-options', '/api/me'].includes(pathname)) {
+  const profile = pathname === '/api/me/profile'
+  if (!profile && !personal && !id && !['/api/health', '/api/programmes', '/api/catalog-options', '/api/me'].includes(pathname)) {
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
-  const method = personal ? 'POST' : 'GET'
-  if (request.method !== method) {
+  const methods = profile ? ['GET', 'PUT'] : [personal ? 'POST' : 'GET']
+  if (!methods.includes(request.method ?? '')) {
     response.statusCode = 405
-    response.setHeader('Allow', method)
+    response.setHeader('Allow', methods.join(', '))
     return response.end(JSON.stringify({ error: 'Method not allowed' }))
   }
   if (pathname === '/api/health') return response.end(JSON.stringify({ ok: true }))
-  if (pathname === '/api/me') {
+  if (pathname === '/api/me' || profile) {
     response.setHeader('Cache-Control', 'private, no-store')
     try {
       const ownerId = await verifiedOwner(request.headers.authorization)
@@ -28,7 +30,15 @@ export default async function api(request: IncomingMessage, response: ServerResp
         response.statusCode = 401
         return response.end(JSON.stringify({ error: 'Unauthorized' }))
       }
-      return response.end(JSON.stringify({ ownerId }))
+      if (!profile) return response.end(JSON.stringify({ ownerId }))
+      if (request.method === 'GET') return response.end(JSON.stringify(await loadProfile(ownerId)))
+      const answers = await readPreferences(request)
+      if (!answers) {
+        response.statusCode = 400
+        return response.end(JSON.stringify({ error: 'Invalid preferences' }))
+      }
+      await saveProfile(ownerId, answers)
+      return response.end(JSON.stringify({ ok: true }))
     } catch {
       response.statusCode = 503
       return response.end(JSON.stringify({ error: 'Auth unavailable' }))

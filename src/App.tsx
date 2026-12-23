@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { Header } from './Header'
+import { SessionProvider } from './Account'
+import { Profile } from './Profile'
 import { Home } from './Home'
 import { Catalog } from './Catalog'
 import { AuthView, Confirmation } from './AuthView'
@@ -8,11 +10,12 @@ import { Questionnaire } from './Questionnaire'
 
 export function App() {
   return (
-    <>
+    <SessionProvider>
       <Header />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/questionnaire" element={<Questionnaire />} />
         <Route path="/register" element={<AuthView key="register" register />} />
         <Route path="/login" element={<AuthView key="login" />} />
@@ -21,6 +24,6 @@ export function App() {
         <Route path="/auth/recovery" element={<Recovery key="reset" reset />} />
         <Route path="*" element={<main className="container">Сторінку не знайдено</main>} />
       </Routes>
-    </>
+    </SessionProvider>
   )
 }

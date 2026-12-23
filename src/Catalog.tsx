@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ProgrammePage } from '../server/programmes'
 import type { Preferences } from './preferences'
 import { ProgrammeCard } from './ProgrammeCard'
+import { SaveProfile } from './Profile'
 import { CatalogFilters } from './CatalogFilters'
 import './catalog.css'
 
@@ -24,6 +25,7 @@ export function Catalog({ student, onEdit }: CatalogProps) {
         <h1>{student ? 'Результати підбору' : 'Каталог програм'}</h1>
         {student && <button className="button" onClick={onEdit}>Змінити відповіді</button>}
       </div>
+      {student && <SaveProfile student={student} />}
       <div className="catalog-grid">
         <CatalogFilters filters={filters} onChange={setFilters} fixedField={student?.field} />
         <section aria-label="Програми">

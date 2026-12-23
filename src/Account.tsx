@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import type { User } from '@supabase/supabase-js'
 import { getAuth } from './auth'
 import { draftKey } from './preferences'
+import { Session, useUser } from './session'
 
-export function Account() {
+export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>()
   useEffect(() => {
     try {
@@ -18,6 +19,11 @@ export function Account() {
     }
   }, [])
 
+  return <Session.Provider value={user}>{children}</Session.Provider>
+}
+
+export function Account() {
+  const user = useUser()
   if (user === undefined) return <span />
   if (!user) return (
     <Link className="button login" to="/login">
@@ -46,6 +52,7 @@ function ProfileMenu({ user }: { user: User }) {
       <summary className="button login">Профіль</summary>
       <div>
         <p>{user.email}</p>
+        <p><Link to="/profile" onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>Моя анкета</Link></p>
         {failed && <p role="alert">Вийти не вдалося. Спробуй ще раз.</p>}
         <button onClick={logout}>Вийти</button>
       </div>
