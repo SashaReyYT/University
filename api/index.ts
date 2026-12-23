@@ -1,18 +1,22 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifiedOwner } from '../server/auth.js'
+import { readPreferences } from '../server/preferences.js'
 import { filterOptions, getProgramme, isSort, listProgrammes } from '../server/programmes.js'
 
 export default async function api(request: IncomingMessage, response: ServerResponse) {
   const { pathname, searchParams } = new URL('http://localhost' + request.url)
   response.setHeader('Content-Type', 'application/json')
   const id = /^\/api\/programmes\/([\w.-]{1,100})$/.exec(pathname)?.[1]
-  if (!id && !['/api/health', '/api/programmes', '/api/catalog-options', '/api/me'].includes(pathname)) {
+  const personal = pathname === '/api/recommendations'
+  if (personal) response.setHeader('Cache-Control', 'private, no-store')
+  if (!personal && !id && !['/api/health', '/api/programmes', '/api/catalog-options', '/api/me'].includes(pathname)) {
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
-  if (request.method !== 'GET') {
+  const method = personal ? 'POST' : 'GET'
+  if (request.method !== method) {
     response.statusCode = 405
-    response.setHeader('Allow', 'GET')
+    response.setHeader('Allow', method)
     return response.end(JSON.stringify({ error: 'Method not allowed' }))
   }
   if (pathname === '/api/health') return response.end(JSON.stringify({ ok: true }))
@@ -37,8 +41,8 @@ export default async function api(request: IncomingMessage, response: ServerResp
   const field = searchParams.get('field') ?? ''
   const language = searchParams.get('language') ?? ''
   const fee = searchParams.get('maxFee') ?? ''
-  const sort = searchParams.get('sort') ?? 'name'
-  if (!isSort(sort)) {
+  const sort = searchParams.get('sort') ?? (personal ? 'match' : 'name')
+  if (!isSort(sort) && !(personal && sort === 'match')) {
     response.statusCode = 400
     return response.end(JSON.stringify({ error: 'Invalid sort' }))
   }
@@ -55,10 +59,15 @@ export default async function api(request: IncomingMessage, response: ServerResp
     response.statusCode = 400
     return response.end(JSON.stringify({ error: 'Invalid page' }))
   }
+  const student = personal ? await readPreferences(request) : null
+  if (personal && !student) {
+    response.statusCode = 400
+    return response.end(JSON.stringify({ error: 'Invalid preferences' }))
+  }
   try {
     const data = id ? await getProgramme(id)
       : pathname === '/api/catalog-options' ? await filterOptions()
-      : await listProgrammes(page, query, { countries, field, language, maxFee: fee ? Number(fee) : null }, sort)
+      : await listProgrammes(page, query, { countries, field, language, maxFee: fee ? Number(fee) : null }, sort, student)
     if (!data) {
       response.statusCode = 404
       return response.end(JSON.stringify({ error: 'Not found' }))

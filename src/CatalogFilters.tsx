@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useOptions } from './useOptions'
 
-type Props = { filters: URLSearchParams, onChange: (next: URLSearchParams) => void }
+type Props = { filters: URLSearchParams, onChange: (next: URLSearchParams) => void, fixedField?: string }
 
-export function CatalogFilters({ filters, onChange }: Props) {
+export function CatalogFilters({ filters, onChange, fixedField }: Props) {
   const { options, error, retry } = useOptions()
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 841px)').matches)
 
@@ -48,7 +48,9 @@ export function CatalogFilters({ filters, onChange }: Props) {
               {(['field', 'language'] as const).map(key => (
                 <label key={key}>
                   {key === 'field' ? 'Напрям' : 'Мова навчання'}
-                  <select className="field" value={filters.get(key) ?? ''} onChange={event => update(key, event.target.value)}>
+                  <select className="field" disabled={key === 'field' && !!fixedField}
+                    value={key === 'field' && fixedField ? fixedField : filters.get(key) ?? ''}
+                    onChange={event => update(key, event.target.value)}>
                     <option value="">Усі</option>
                     {options[`${key}s`].map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
                   </select>

@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { getDatabase } from './db.js'
+import type { Preferences } from '../src/preferences.js'
+import { matchProgramme } from './matching.js'
 
 const pageSize = 6
 const verified = {
@@ -32,6 +34,16 @@ type Row = {
   amount: Prisma.Decimal | null
   currency: string | null
   year: number | null
+  field: string | null
+  country: string
+  languageCode: string | null
+  level: string | null
+  living: Prisma.Decimal | null
+  minGpa: Prisma.Decimal | null
+  scale: string | null
+  requiresNmt: boolean | null
+  minNmt: number | null
+  exam: string | null
 }
 
 const euroFee = Prisma.sql`CASE WHEN fee.currency = 'EUR' THEN fee.amount END`
@@ -46,7 +58,9 @@ export function isSort(value: string): value is keyof typeof orders {
   return Object.hasOwn(orders, value)
 }
 
-export async function listProgrammes(page: number, query: string, filters: Filters, sort: keyof typeof orders) {
+export async function listProgrammes(
+  page: number, query: string, filters: Filters, sort: keyof typeof orders | 'match', student: Preferences | null,
+) {
   const { countries, field, language, maxFee } = filters
   const conditions = [
     Prisma.sql`p.status = 'VERIFIED' AND u.status = 'VERIFIED'`,
@@ -55,6 +69,7 @@ export async function listProgrammes(page: number, query: string, filters: Filte
   ]
   if (countries.length) conditions.push(Prisma.sql`u."countryCode" IN (${Prisma.join(countries)})`)
   if (field) conditions.push(Prisma.sql`p."fieldOfStudy" = ${field}`)
+  if (student) conditions.push(Prisma.sql`p."fieldOfStudy" = ${student.field}`)
   if (language) conditions.push(Prisma.sql`p."languageCode" = ${language}`)
   if (query) {
     const pattern = '%' + query.replace(/[\\%_]/g, '\\$&') + '%'
@@ -71,6 +86,7 @@ export async function listProgrammes(page: number, query: string, filters: Filte
       WHERE status = 'VERIFIED' AND "verifiedAt" IS NOT NULL
     ), fees AS (
       SELECT DISTINCT ON (r."programId") r."programId", r."academicYear" AS year,
+        CASE WHEN count(*) = 1 THEN min(r.id) END AS "ruleId",
         CASE WHEN count(*) = 1 AND (min(r."tuitionPerYear") > 0 OR
           (max(r."feeConditions") IS NULL AND bool_or(r."freeIfStudiedInLocalLanguage") IS NOT TRUE))
           THEN min(r."tuitionPerYear") END AS amount, min(r.currency) AS currency
@@ -81,22 +97,46 @@ export async function listProgrammes(page: number, query: string, filters: Filte
       ORDER BY r."programId", r."academicYear" DESC
     )
     SELECT p.id, coalesce(p."titleUk", p.title) AS title, p."durationMonths",
-      l.name AS language, u.name, u.city, fee.amount, fee.currency, fee.year
+      l.name AS language, u.name, u.city, fee.amount, fee.currency, fee.year,
+      p."fieldOfStudy" AS field, u."countryCode" AS country,
+      coalesce(r."languageCode", p."languageCode") AS "languageCode", r."minLanguageLevel" AS level,
+      u."avgLivingCostEurPerMonth" AS living, r."minGpaRequired" AS "minGpa", r."gradingScale" AS scale,
+      r."requiresNMT" AS "requiresNmt", r."minNmtScore" AS "minNmt", r."admissionsExamType" AS exam
     FROM "Program" p JOIN "University" u ON u.id = p."universityId"
     LEFT JOIN "Language" l ON l.code = p."languageCode"
     LEFT JOIN fees fee ON fee."programId" = p.id
+    LEFT JOIN "Requirement" r ON r.id = fee."ruleId"
     WHERE ${Prisma.join(conditions, ' AND ')}
   `
   const db = getDatabase()
-  const [[{ total }], rows] = await db.$transaction([
+  const offset = (page - 1) * pageSize
+  const order = sort === 'match' ? Prisma.sql`p.id` : Prisma.sql`${orders[sort]}, p.id`
+  const limit = student ? Prisma.empty : Prisma.sql`LIMIT ${pageSize} OFFSET ${offset}`
+  const rowsQuery = db.$queryRaw<Row[]>`${catalog} ORDER BY ${order} ${limit}`
+  const [rows, counts] = student ? [await rowsQuery, null] as const : await db.$transaction([
+    rowsQuery,
     db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM (${catalog}) results`,
-    db.$queryRaw<Row[]>`${catalog} ORDER BY ${orders[sort]}, p.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
   ], { isolationLevel: 'RepeatableRead' })
-  const items = rows.map(({ name, city, amount, currency, year, ...row }) => ({
-    ...row, university: { name, city },
-    fee: amount != null && currency && year ? { amount: amount.toNumber(), currency, year } : null,
-  }))
-  return { total, items, hasMore: page * pageSize < total }
+  const results = rows.map(row => {
+    const { id, title, durationMonths, language, name, city, amount, currency, year } = row
+    const fit = student ? matchProgramme(student, {
+      field: row.field, country: row.country, language: row.languageCode, level: row.level,
+      tuitionEur: currency === 'EUR' ? amount?.toNumber() ?? null : null,
+      monthlyLivingEur: row.living?.toNumber() ?? null,
+      minGpa: row.minGpa?.toNumber() ?? null, scale: row.scale, requiresNmt: row.requiresNmt,
+      minNmt: row.minNmt, exam: row.exam,
+    }) : null
+    return {
+      id, title, durationMonths, language, university: { name, city },
+      fee: amount != null && currency && year ? { amount: amount.toNumber(), currency, year } : null,
+      score: fit?.score,
+    }
+  })
+  // Stable sorting preserves the database id order for equal scores.
+  if (sort === 'match') results.sort((a, b) => b.score! - a.score!)
+  const total = counts?.[0].total ?? results.length
+  const items = student ? results.slice(offset, offset + pageSize) : results
+  return { total, items, hasMore: offset + pageSize < total }
 }
 
 export type ProgrammePage = Awaited<ReturnType<typeof listProgrammes>>

@@ -17,6 +17,9 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
           <h2>{title}</h2>
           <p>{[university.name, university.city].filter(Boolean).join(' · ')}</p>
         </div>
+        {programme.score != null && (
+          <div className="fit"><strong>{programme.score}%</strong> відповідність</div>
+        )}
       </div>
       <ul>
         <li>{language ?? 'Мову не вказано'}</li>

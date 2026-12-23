@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { draftKey, levels, stages, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
+import { Catalog } from './Catalog'
 import './questionnaire.css'
 
 const steps = ['Освіта', 'Напрям і країна', 'Мова навчання', 'Бюджет']
@@ -27,6 +28,7 @@ export function Questionnaire() {
   const { options, error, retry } = useOptions()
   const [{ step, answers }, setDraft] = useState(restore)
   const [errors, setErrors] = useState<Draft>({})
+  const [student, setStudent] = useState<Preferences | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const summary = step === 4
 
@@ -47,7 +49,18 @@ export function Questionnaire() {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (summary) return
+    if (summary) {
+      const number = (value?: string) => Number(value?.replace(',', '.'))
+      setStudent({
+        educationStage: answers.educationStage as Preferences['educationStage'],
+        schoolGpa: number(answers.schoolGpa), nmtScore: answers.nmtScore?.trim() ? number(answers.nmtScore) : null,
+        field: answers.field!, country: answers.country === '*' ? null : answers.country!,
+        language: answers.language!, level: answers.level as Preferences['level'],
+        maxTuitionEur: number(answers.maxTuitionEur), monthlyLivingBudgetEur: number(answers.monthlyLivingBudgetEur),
+      })
+      window.scrollTo(0, 0)
+      return
+    }
     const issues: Draft = {}
     for (const key of fields[step]) {
       const value = answers[key]?.trim()
@@ -94,6 +107,12 @@ export function Questionnaire() {
       {message(key)}
     </label>
   }
+
+  if (student) return <Catalog student={student} onEdit={() => {
+    setStudent(null)
+    move(0)
+    window.scrollTo(0, 0)
+  }} />
 
   return (
     <>
@@ -154,6 +173,7 @@ export function Questionnaire() {
             </>}
             <div className="wizard-actions">
               <button type="button" onClick={() => step ? move(step - 1) : navigate('/')}>{step ? 'Назад' : 'Скасувати'}</button>
+              {summary && <button className="button primary">Показати результати</button>}
               {!summary && <button className="button primary" disabled={(step === 1 && !options?.fields.length) || (step === 2 && !options?.languages.length)}>
                 {step === 3 ? 'Перевірити відповіді' : 'Далі'}
               </button>}

@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { ProgrammePage } from '../server/programmes'
+import type { Preferences } from './preferences'
 import { ProgrammeCard } from './ProgrammeCard'
 import { CatalogFilters } from './CatalogFilters'
 import './catalog.css'
 
-export function Catalog() {
+type CatalogProps = { student?: Preferences, onEdit?: () => void }
+
+export function Catalog({ student, onEdit }: CatalogProps) {
   const [input, setInput] = useState('')
   const [filters, setFilters] = useState(new URLSearchParams())
-  const [sort, setSort] = useState('name')
+  const [sort, setSort] = useState(student ? 'match' : 'name')
   const query = input.trim().replace(/\s+/g, ' ')
   const params = new URLSearchParams(filters)
   const fee = params.get('maxFee')
@@ -17,9 +20,12 @@ export function Catalog() {
   params.set('sort', sort)
   return (
     <main className="container catalog">
-      <h1>Каталог програм</h1>
+      <div className="catalog-heading">
+        <h1>{student ? 'Результати підбору' : 'Каталог програм'}</h1>
+        {student && <button className="button" onClick={onEdit}>Змінити відповіді</button>}
+      </div>
       <div className="catalog-grid">
-        <CatalogFilters filters={filters} onChange={setFilters} />
+        <CatalogFilters filters={filters} onChange={setFilters} fixedField={student?.field} />
         <section aria-label="Програми">
           <div className="catalog-tools">
             <label className="search">
@@ -38,20 +44,21 @@ export function Catalog() {
               />
             </label>
             <select className="field" aria-label="Сортування" value={sort} onChange={event => setSort(event.target.value)}>
+              {student && <option value="match">За відповідністю</option>}
               <option value="name">Назва від А до Я</option>
               <option value="name-desc">Назва від Я до А</option>
               <option value="tuition">Плата в € за зростанням</option>
               <option value="tuition-desc">Плата в € за спаданням</option>
             </select>
           </div>
-          <Results key={params.toString()} params={params.toString()} filtered={filtered} />
+          <Results key={params.toString()} params={params.toString()} filtered={filtered || !!student} student={student} />
         </section>
       </div>
     </main>
   )
 }
 
-function Results({ params, filtered }: { params: string, filtered: boolean }) {
+function Results({ params, filtered, student }: { params: string, filtered: boolean, student?: Preferences }) {
   const query = new URLSearchParams(params).get('q')
   const [result, setResult] = useState<ProgrammePage>()
   const [page, setPage] = useState(1)
@@ -64,7 +71,10 @@ function Results({ params, filtered }: { params: string, filtered: boolean }) {
     async function load() {
       setState('loading')
       try {
-        const response = await fetch('/api/programmes?page=' + page + '&' + params, { signal })
+        const endpoint = student ? '/api/recommendations' : '/api/programmes'
+        const response = await fetch(endpoint + '?page=' + page + '&' + params, student ? {
+          signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(student),
+        } : { signal })
         if (!response.ok) throw new Error()
         const data: ProgrammePage = await response.json()
         if (signal.aborted) return
@@ -83,7 +93,7 @@ function Results({ params, filtered }: { params: string, filtered: boolean }) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [page, attempt, params, query])
+  }, [page, attempt, params, query, student])
 
   return (
     <>
