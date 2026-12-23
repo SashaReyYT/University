@@ -30,4 +30,5 @@
 .account button { color: #b6acff; min-height: 40px; }
 
 .profile-save { margin-top: 16px; }
+.profile-actions { display: grid; gap: 12px; }
 .profile-save button, .profile-save a, .account a { color: #b6acff; }

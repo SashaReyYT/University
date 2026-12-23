@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifiedOwner } from '../server/auth.js'
 import { readPreferences } from '../server/preferences.js'
-import { loadProfile, saveProfile } from '../server/profile.js'
+import { clearProfile, loadProfile, saveProfile } from '../server/profile.js'
 import { filterOptions, getProgramme, isSort, listProgrammes } from '../server/programmes.js'
 
 export default async function api(request: IncomingMessage, response: ServerResponse) {
@@ -15,7 +15,7 @@ export default async function api(request: IncomingMessage, response: ServerResp
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
-  const methods = profile ? ['GET', 'PUT'] : [personal ? 'POST' : 'GET']
+  const methods = profile ? ['GET', 'PUT', 'DELETE'] : [personal ? 'POST' : 'GET']
   if (!methods.includes(request.method ?? '')) {
     response.statusCode = 405
     response.setHeader('Allow', methods.join(', '))
@@ -32,6 +32,10 @@ export default async function api(request: IncomingMessage, response: ServerResp
       }
       if (!profile) return response.end(JSON.stringify({ ownerId }))
       if (request.method === 'GET') return response.end(JSON.stringify(await loadProfile(ownerId)))
+      if (request.method === 'DELETE') {
+        await clearProfile(ownerId)
+        return response.end(JSON.stringify({ ok: true }))
+      }
       const answers = await readPreferences(request)
       if (!answers) {
         response.statusCode = 400

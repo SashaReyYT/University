@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { draftKey, levels, stages, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
@@ -25,16 +25,20 @@ function restore(): { step: number, answers: Draft } {
 
 export function Questionnaire() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const editingProfile = location.state?.editProfile === true
   const { options, error, retry } = useOptions()
   const [{ step, answers }, setDraft] = useState(restore)
   const [errors, setErrors] = useState<Draft>({})
   const [student, setStudent] = useState<Preferences | null>(null)
+  const [previous, setPrevious] = useState<{ answers: Draft, student: Preferences }>()
   const heading = useRef<HTMLHeadingElement>(null)
   const summary = step === 4
 
   useEffect(() => {
+    if (previous || editingProfile) return
     try { sessionStorage.setItem(draftKey, JSON.stringify({ step, answers })) } catch { /* In-memory only. */ }
-  }, [step, answers])
+  }, [step, answers, previous, editingProfile])
   useEffect(() => { heading.current?.focus() }, [step])
 
   function update(key: Key, value: string) {
@@ -50,6 +54,8 @@ export function Questionnaire() {
   function submit(event: FormEvent) {
     event.preventDefault()
     if (summary) {
+      if (editingProfile) navigate('/questionnaire', { replace: true })
+      setPrevious(undefined)
       const number = (value?: string) => Number(value?.replace(',', '.'))
       setStudent({
         educationStage: answers.educationStage as Preferences['educationStage'],
@@ -109,6 +115,7 @@ export function Questionnaire() {
   }
 
   if (student) return <Catalog student={student} onEdit={() => {
+    setPrevious({ answers, student })
     setStudent(null)
     move(0)
     window.scrollTo(0, 0)
@@ -172,7 +179,13 @@ export function Questionnaire() {
               <p>Навчання до {answers.maxTuitionEur} € на рік. Проживання до {answers.monthlyLivingBudgetEur} € на місяць.</p>
             </>}
             <div className="wizard-actions">
-              <button type="button" onClick={() => step ? move(step - 1) : navigate('/')}>{step ? 'Назад' : 'Скасувати'}</button>
+              {step > 0 && <button type="button" onClick={() => move(step - 1)}>Назад</button>}
+              {previous ? <button type="button" onClick={() => {
+                setDraft({ step: 4, answers: previous.answers })
+                setStudent(previous.student)
+                setPrevious(undefined)
+              }}>Скасувати</button> : (step === 0 || editingProfile) &&
+                <button type="button" onClick={() => navigate(editingProfile ? '/profile' : '/')}>Скасувати</button>}
               {summary && <button className="button primary">Показати результати</button>}
               {!summary && <button className="button primary" disabled={(step === 1 && !options?.fields.length) || (step === 2 && !options?.languages.length)}>
                 {step === 3 ? 'Перевірити відповіді' : 'Далі'}

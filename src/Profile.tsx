@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { privateRequest, useUser } from './session'
-import { stages, type Preferences } from './preferences'
+import { draftKey, stages, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 
 export function SaveProfile({ student }: { student: Preferences }) {
@@ -36,6 +36,7 @@ export function Profile() {
 }
 
 function SavedAnswers({ owner }: { owner: string }) {
+  const navigate = useNavigate()
   const [student, setStudent] = useState<Preferences | null>()
   const [error, setError] = useState(false)
   const { options } = useOptions()
@@ -49,10 +50,32 @@ function SavedAnswers({ owner }: { owner: string }) {
   const field = options?.fields.find(f => f.code === student.field)?.name ?? student.field
   const country = options?.countries.find(c => c.code === student.country)?.name ?? student.country
   const language = options?.languages.find(l => l.code === student.language)?.name ?? student.language
+  function edit() {
+    if (!student) return
+    const answers = Object.fromEntries(Object.entries(student).map(([key, value]) =>
+      [key, String(value ?? (key === 'country' ? '*' : ''))]))
+    sessionStorage.setItem(draftKey, JSON.stringify({ step: 0, answers }))
+    navigate('/questionnaire', { state: { editProfile: true } })
+  }
+
+  async function clear() {
+    if (!window.confirm('Очистити збережену анкету й чернетку? Акаунт і обране залишаться.')) return
+    try {
+      await privateRequest(owner, 'profile', 'DELETE')
+      sessionStorage.removeItem(draftKey)
+      navigate('/catalog', { replace: true })
+    } catch {
+      setError(true)
+    }
+  }
   return <>
     <p>{stages[student.educationStage]} · Середній бал {student.schoolGpa} · НМТ {student.nmtScore ?? 'не вказано'}</p>
     <p>{field} · {country ?? 'Усі країни'}</p>
     <p>{language} · {student.level}</p>
     <p>Навчання до {student.maxTuitionEur} € на рік. Проживання до {student.monthlyLivingBudgetEur} € на місяць.</p>
+    <div className="profile-actions">
+      <button className="button primary" onClick={edit}>Редагувати анкету</button>
+      <button className="button" onClick={clear}>Очистити анкету</button>
+    </div>
   </>
 }

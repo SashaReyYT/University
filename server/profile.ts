@@ -1,6 +1,10 @@
 import { getDatabase } from './db.js'
 import type { Preferences } from '../src/preferences.js'
 
+export function clearProfile(ownerId: string) {
+  return getDatabase().studentProfile.deleteMany({ where: { ownerId } })
+}
+
 export async function saveProfile(ownerId: string, answers: Preferences) {
   const { country, field, language, level, ...values } = answers
   const data = {

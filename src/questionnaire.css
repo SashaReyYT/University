@@ -51,6 +51,7 @@
 .wizard small { display: block; color: #ffb5ae; margin-top: 6px; }
 .wizard-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   margin-top: 36px;
