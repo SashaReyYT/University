@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark } from './Favourites'
+import { annualCost, costFormula } from './annualCost'
 import type { ProgrammeInfo } from '../server/programmes'
 
 const date = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -22,7 +23,8 @@ function Sources({ items, label }: { items: ProgrammeInfo['sources'], label: str
   ))
 }
 
-function Conditions({ rule }: { rule: ProgrammeInfo['requirements'][number] }) {
+function Conditions({ rule, living }: { rule: ProgrammeInfo['requirements'][number], living?: number }) {
+  const total = annualCost(rule, living)
   const fee = rule.tuitionPerYear
   const exam = rule.admissionsExamType
   return (
@@ -49,6 +51,8 @@ function Conditions({ rule }: { rule: ProgrammeInfo['requirements'][number] }) {
         <dd>{fee != null && rule.currency ? fee.toLocaleString('uk-UA') + ' ' + rule.currency : missing}</dd>
         <dt>Кінцевий термін подання</dt>
         <dd>{rule.applicationDeadline ? date.format(new Date(rule.applicationDeadline)) : missing}</dd>
+        <dt>Витрати за рік</dt>
+        <dd>{total == null ? missing : total.toLocaleString('uk-UA') + ' €'}</dd>
       </dl>
       {rule.freeIfStudiedInLocalLanguage && <p>Навчання місцевою мовою безкоштовне.</p>}
       {rule.feeConditions && <p>{rule.feeConditions}</p>}
@@ -75,9 +79,11 @@ function Information({ info }: { info: ProgrammeInfo }) {
         </dd>
       </dl>
       <Sources items={university.sources} label="Джерело університету" />
+      <p>Проживання за місяць — {university.living == null ? missing : university.living.toLocaleString('uk-UA') + ' €'}.</p>
+      <p>{costFormula}</p>
       {!info.requirements.length && <p>Немає даних про актуальні умови вступу.</p>}
       {info.requirements.map(rule => (
-        <Conditions key={rule.academicYear + ':' + rule.applicantCategory} rule={rule} />
+        <Conditions key={rule.academicYear + ':' + rule.applicantCategory} rule={rule} living={university.living} />
       ))}
     </>
   )

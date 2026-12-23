@@ -51,6 +51,8 @@
 .remove-column { float: right; color: var(--muted); font-size: 24px; width: 36px; min-height: 40px; }
 .compare-actions { display: flex; align-items: center; justify-content: space-between; color: #b6acff; }
 .compare tfoot tr > * { border-bottom: 0; }
+.compare .minimum { color: #70d8bb; }
+.minimum small { display: block; margin-top: 4px; }
 @media (max-width: 600px) {
   .compare { padding-block: 26px; }
   .compare tr > th:first-child { min-width: 112px; }

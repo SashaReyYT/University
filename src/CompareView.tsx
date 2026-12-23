@@ -4,6 +4,7 @@ import type { ProgrammeInfo } from '../server/programmes'
 import { useComparison, limit } from './Comparison'
 import { ProgrammeDetails, exams } from './ProgrammeDetails'
 import { Bookmark } from './Favourites'
+import { annualCost, costFormula } from './annualCost'
 import './compare.css'
 
 const degrees: Record<string, string> = { bachelor: 'Бакалавр', master: 'Магістр', prep_course: 'Підготовчий курс' }
@@ -30,6 +31,7 @@ function criteria(info: ProgrammeInfo | null) {
     'Навчання за рік': rule?.tuitionPerYear != null && rule.currency
       ? money(rule.tuitionPerYear, rule.currency) + (rule.feeConditions || rule.freeIfStudiedInLocalLanguage ? ' (за умовами)' : '') : null,
     'Проживання за місяць': location?.living != null ? money(location.living, 'EUR') : null,
+    'Витрати за рік': annualCost(rule, location?.living),
   }
 }
 
@@ -59,6 +61,8 @@ export function CompareView() {
   const ready = ids.every(id => Object.hasOwn(records, id))
   const columns = ids.map(id => ({ id, info: records[id], values: criteria(records[id]) }))
   const rows = Object.keys(criteria(null)) as (keyof ReturnType<typeof criteria>)[]
+  const costs = columns.map(column => column.values['Витрати за рік']).filter(value => value !== null)
+  const minimum = costs.length ? Math.min(...costs) : null
   return (
     <main className="container compare">
       <div className="catalog-heading">
@@ -96,7 +100,16 @@ export function CompareView() {
                 {rows.map(label => (
                   <tr key={label}>
                     <th scope="row">{label}</th>
-                    {columns.map(({ id, values }) => <td key={id}>{values[label] ?? 'Немає даних'}</td>)}
+                    {columns.map(({ id, values }) => {
+                      const value = values[label]
+                      if (label !== 'Витрати за рік' || typeof value !== 'number') {
+                        return <td key={id}>{value ?? 'Немає даних'}</td>
+                      }
+                      return <td key={id} className={value === minimum ? 'minimum' : undefined}>
+                        <strong>{money(value, 'EUR')}</strong>
+                        {value === minimum && <small>Найменша відома сума</small>}
+                      </td>
+                    })}
                   </tr>
                 ))}
               </tbody>
@@ -112,6 +125,7 @@ export function CompareView() {
             </table>
           </div>
         )}
+      {ready && ids.length >= 2 && <p>{costFormula}</p>}
       {open && records[open] && <ProgrammeDetails id={open} title={records[open].title} onClose={() => setOpen(undefined)} />}
     </main>
   )
