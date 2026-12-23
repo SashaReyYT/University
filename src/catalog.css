@@ -8,7 +8,6 @@ nav a.active { box-shadow: 0 3px #9986ff; }
 a.button:hover { border-color: #b6acff; }
 
 .catalog {
-  max-width: 900px;
   padding-block: 44px;
 }
 
@@ -21,7 +20,7 @@ a.button:hover { border-color: #b6acff; }
 .search {
   position: relative;
   display: block;
-  margin-top: 24px;
+  margin: 0;
 }
 
 .search svg {
@@ -79,4 +78,37 @@ a.button:hover { border-color: #b6acff; }
   .programme h2 { font-size: 18px; }
   .programme ul { display: grid; gap: 4px; }
   .programme li + li { border: 0; padding: 0; }
+}
+
+.catalog-grid {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 42px;
+}
+
+.filters {
+  border-right: 1px solid #273144;
+  padding-right: 24px;
+}
+
+.filters summary { font-weight: 650; cursor: pointer; }
+.filter-controls { display: grid; gap: 18px; margin-top: 20px; font-size: 14px; }
+.filters fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.filters legend { padding: 0; margin-bottom: 8px; }
+.filters label { display: block; overflow-wrap: anywhere; }
+.filters fieldset label { padding: 5px 0; color: var(--muted); }
+.filters .field { margin-top: 7px; font-size: 16px; }
+.filters input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin: 0 10px 2px 0;
+  accent-color: var(--accent);
+}
+.reset { color: #b6acff; text-align: left; min-height: 40px; }
+
+@media (max-width: 840px) {
+  .catalog-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 20px; }
+  .filters { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
 }

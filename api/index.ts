@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { listProgrammes } from '../server/programmes.js'
+import { filterOptions, listProgrammes } from '../server/programmes.js'
 
 export default async function api(request: IncomingMessage, response: ServerResponse) {
   const { pathname, searchParams } = new URL('http://localhost' + request.url)
   response.setHeader('Content-Type', 'application/json')
-  if (pathname !== '/api/health' && pathname !== '/api/programmes') {
+  if (!['/api/health', '/api/programmes', '/api/catalog-options'].includes(pathname)) {
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
@@ -17,6 +17,15 @@ export default async function api(request: IncomingMessage, response: ServerResp
 
   const page = Number(searchParams.get('page') ?? 1)
   const query = (searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')
+  const countries = searchParams.getAll('country')
+  const field = searchParams.get('field') ?? ''
+  const language = searchParams.get('language') ?? ''
+  const fee = searchParams.get('maxFee') ?? ''
+  if (countries.length > 250 || [...countries, field, language].some(code => code.length > 100)
+      || (fee && !/^\d{1,10}(\.\d{1,2})?$/.test(fee))) {
+    response.statusCode = 400
+    return response.end(JSON.stringify({ error: 'Invalid filters' }))
+  }
   if (query.length > 200) {
     response.statusCode = 400
     return response.end(JSON.stringify({ error: 'Query too long' }))
@@ -26,7 +35,9 @@ export default async function api(request: IncomingMessage, response: ServerResp
     return response.end(JSON.stringify({ error: 'Invalid page' }))
   }
   try {
-    response.end(JSON.stringify(await listProgrammes(page, query)))
+    const data = pathname === '/api/catalog-options' ? await filterOptions()
+      : await listProgrammes(page, query, { countries, field, language, maxFee: fee ? Number(fee) : null })
+    response.end(JSON.stringify(data))
   } catch {
     response.statusCode = 503
     response.end(JSON.stringify({ error: 'Catalogue unavailable' }))

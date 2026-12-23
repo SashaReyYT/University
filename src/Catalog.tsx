@@ -1,35 +1,47 @@
 import { useEffect, useState } from 'react'
 import type { ProgrammePage } from '../server/programmes'
 import { ProgrammeCard } from './ProgrammeCard'
+import { CatalogFilters } from './CatalogFilters'
 import './catalog.css'
 
 export function Catalog() {
   const [input, setInput] = useState('')
+  const [filters, setFilters] = useState(new URLSearchParams())
   const query = input.trim().replace(/\s+/g, ' ')
+  const params = new URLSearchParams(filters)
+  const fee = params.get('maxFee')
+  if (fee) params.set('maxFee', String(Number(fee)))
+  if (query) params.set('q', query)
   return (
     <main className="container catalog">
       <h1>Каталог програм</h1>
-      <label className="search">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <circle cx="10" cy="10" r="7" />
-          <path d="m15 15 6 6" />
-        </svg>
-        <input
-          className="field"
-          type="search"
-          aria-label="Програма, університет або місто"
-          placeholder="Програма, університет або місто"
-          maxLength={200}
-          value={input}
-          onChange={event => setInput(event.target.value)}
-        />
-      </label>
-      <Results key={query} query={query} />
+      <div className="catalog-grid">
+        <CatalogFilters filters={filters} onChange={setFilters} />
+        <section aria-label="Програми">
+          <label className="search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <input
+              className="field"
+              type="search"
+              aria-label="Програма, університет або місто"
+              placeholder="Програма, університет або місто"
+              maxLength={200}
+              value={input}
+              onChange={event => setInput(event.target.value)}
+            />
+          </label>
+          <Results key={params.toString()} params={params.toString()} />
+        </section>
+      </div>
     </main>
   )
 }
 
-function Results({ query }: { query: string }) {
+function Results({ params }: { params: string }) {
+  const query = new URLSearchParams(params).get('q')
   const [result, setResult] = useState<ProgrammePage>()
   const [page, setPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
@@ -41,8 +53,7 @@ function Results({ query }: { query: string }) {
     async function load() {
       setState('loading')
       try {
-        const params = new URLSearchParams({ page: String(page), q: query })
-        const response = await fetch('/api/programmes?' + params, { signal })
+        const response = await fetch('/api/programmes?page=' + page + '&' + params, { signal })
         if (!response.ok) throw new Error()
         const data: ProgrammePage = await response.json()
         if (signal.aborted) return
@@ -61,7 +72,7 @@ function Results({ query }: { query: string }) {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [page, attempt, query])
+  }, [page, attempt, params, query])
 
   return (
     <>
@@ -77,7 +88,7 @@ function Results({ query }: { query: string }) {
         </div>
       )}
       {state === 'ready' && result?.total === 0 && (
-        <p>{query ? 'Нічого не знайдено. Спробуй іншу назву або місто.'
+        <p>{params ? 'Нічого не знайдено. Зміни пошук або фільтри.'
           : 'У каталозі ще немає опублікованих програм.'}</p>
       )}
       {state === 'ready' && result?.hasMore && (
