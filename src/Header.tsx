@@ -1,7 +1,9 @@
 import { Link, NavLink } from 'react-router'
 import { Account } from './Account'
+import { useComparison } from './Comparison'
 
 export function Header() {
+  const { ids } = useComparison()
   return (
     <header>
       <div className="container bar">
@@ -16,7 +18,7 @@ export function Header() {
         <nav aria-label="Основна навігація">
           <NavLink to="/questionnaire">Підбір</NavLink>
           <NavLink to="/catalog">Каталог</NavLink>
-          <button disabled>Порівняння</button>
+          <button disabled>Порівняння ({ids.length})</button>
           <NavLink to="/favourites">Обране</NavLink>
         </nav>
         <Account />

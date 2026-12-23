@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { Header } from './Header'
+import { ComparisonProvider } from './Comparison'
 import { SessionProvider } from './Account'
 import { Profile } from './Profile'
 import { FavouritesProvider } from './Favourites'
@@ -14,20 +15,22 @@ export function App() {
   return (
     <SessionProvider>
       <FavouritesProvider>
-      <Header />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/catalog" element={<Catalog />} />
-        <Route path="/favourites" element={<SavedProgrammes />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/questionnaire" element={<Questionnaire />} />
-        <Route path="/register" element={<AuthView key="register" register />} />
-        <Route path="/login" element={<AuthView key="login" />} />
-        <Route path="/auth/confirm" element={<Confirmation />} />
-        <Route path="/forgot" element={<Recovery key="request" />} />
-        <Route path="/auth/recovery" element={<Recovery key="reset" reset />} />
-        <Route path="*" element={<main className="container">Сторінку не знайдено</main>} />
-      </Routes>
+        <ComparisonProvider>
+          <Header />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/catalog" element={<Catalog />} />
+            <Route path="/favourites" element={<SavedProgrammes />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/questionnaire" element={<Questionnaire />} />
+            <Route path="/register" element={<AuthView key="register" register />} />
+            <Route path="/login" element={<AuthView key="login" />} />
+            <Route path="/auth/confirm" element={<Confirmation />} />
+            <Route path="/forgot" element={<Recovery key="request" />} />
+            <Route path="/auth/recovery" element={<Recovery key="reset" reset />} />
+            <Route path="*" element={<main className="container">Сторінку не знайдено</main>} />
+          </Routes>
+        </ComparisonProvider>
       </FavouritesProvider>
     </SessionProvider>
   )

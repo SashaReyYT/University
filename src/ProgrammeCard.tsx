@@ -2,6 +2,7 @@ import type { ProgrammePage } from '../server/programmes'
 import { useState } from 'react'
 import { ProgrammeDetails } from './ProgrammeDetails'
 import { Bookmark } from './Favourites'
+import { CompareChoice } from './Comparison'
 
 type Programme = ProgrammePage['items'][number]
 
@@ -28,6 +29,7 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
         <li>{durationMonths ? `${durationMonths} міс.` : 'Тривалість невідома'}</li>
       </ul>
       <div className="card-actions">
+        <CompareChoice id={programme.id} />
         <Bookmark id={programme.id} />
         <button className="details-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           Детальніше

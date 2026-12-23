@@ -192,3 +192,11 @@ html:has(.details[open]) { overflow: hidden; }
 .saved { max-width: 900px; }
 .saved a { color: #b6acff; }
 .saved > a { display: inline-block; margin-top: 24px; }
+
+.compare-choice { font-size: 14px; cursor: pointer; }
+.compare-choice input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0 9px 0 0; vertical-align: middle; }
+.compare-choice small { display: block; color: var(--muted); }
+@media (max-width: 540px) {
+  .card-actions { flex-wrap: wrap; gap: 4px; }
+  .compare-choice:has(small) { width: 100%; }
+}
