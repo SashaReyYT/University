@@ -42,12 +42,20 @@ async function load(id: string, signal: AbortSignal): Promise<ProgrammeInfo | nu
   return response.json()
 }
 
+// The API supplies duration in months and costs per year or month for each row.
+function normalized(value: string | number | null | undefined) {
+  if (value == null) return null
+  if (typeof value === 'number') return value
+  return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk-UA')
+}
+
 export function CompareView() {
   const { ids, toggle } = useComparison()
   const [records, setRecords] = useState<Record<string, ProgrammeInfo | null>>({})
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState(false)
   const [open, setOpen] = useState<string>()
+  const [differences, setDifferences] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -61,6 +69,9 @@ export function CompareView() {
   const ready = ids.every(id => Object.hasOwn(records, id))
   const columns = ids.map(id => ({ id, info: records[id], values: criteria(records[id]) }))
   const rows = Object.keys(criteria(null)) as (keyof ReturnType<typeof criteria>)[]
+  const visible = differences ? rows.filter(label =>
+    new Set(columns.map(column => normalized(column.values[label]))).size > 1
+  ) : rows
   const costs = columns.map(column => column.values['Витрати за рік']).filter(value => value !== null)
   const minimum = costs.length ? Math.min(...costs) : null
   return (
@@ -97,7 +108,10 @@ export function CompareView() {
                 ))}
               </tr></thead>
               <tbody>
-                {rows.map(label => (
+                {!visible.length && <tr>
+                  <td colSpan={columns.length + 1}>За наявними даними відмінностей немає. Вимкни «Лише відмінності», щоб переглянути всі критерії.</td>
+                </tr>}
+                {visible.map(label => (
                   <tr key={label}>
                     <th scope="row">{label}</th>
                     {columns.map(({ id, values }) => {
@@ -125,7 +139,15 @@ export function CompareView() {
             </table>
           </div>
         )}
-      {ready && ids.length >= 2 && <p>{costFormula}</p>}
+      {ready && !error && ids.length >= 2 && (
+        <div className="comparison-options">
+          <p>{costFormula}</p>
+          <label>
+            <input type="checkbox" checked={differences} onChange={event => setDifferences(event.target.checked)} />
+            Лише відмінності
+          </label>
+        </div>
+      )}
       {open && records[open] && <ProgrammeDetails id={open} title={records[open].title} onClose={() => setOpen(undefined)} />}
     </main>
   )

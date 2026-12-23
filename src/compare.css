@@ -53,6 +53,10 @@
 .compare tfoot tr > * { border-bottom: 0; }
 .compare .minimum { color: #70d8bb; }
 .minimum small { display: block; margin-top: 4px; }
+.comparison-options { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.comparison-options p { font-size: 14px; }
+.comparison-options label { cursor: pointer; padding-block: 10px; }
+.comparison-options input { width: 18px; height: 18px; margin: 0 10px 0 0; vertical-align: middle; accent-color: var(--accent); }
 @media (max-width: 600px) {
   .compare { padding-block: 26px; }
   .compare tr > th:first-child { min-width: 112px; }
