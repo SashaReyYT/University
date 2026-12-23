@@ -129,7 +129,7 @@ export async function listProgrammes(
     return {
       id, title, durationMonths, language, university: { name, city },
       fee: amount != null && currency && year ? { amount: amount.toNumber(), currency, year } : null,
-      score: fit?.score,
+      score: fit?.score, fit: fit ?? undefined,
     }
   })
   // Stable sorting preserves the database id order for equal scores.

@@ -82,9 +82,38 @@ function Information({ info }: { info: ProgrammeInfo }) {
   )
 }
 
-type Props = { id: string, title: string, onClose: () => void }
+type Fit = NonNullable<ReturnType<typeof import('../server/matching').matchProgramme>>
 
-export function ProgrammeDetails({ id, title, onClose }: Props) {
+function Explanation({ fit }: { fit: Fit }) {
+  const labels = { academics: 'Освіта й іспити', tuition: 'Навчання', living: 'Проживання', language: 'Мова', country: 'Країна' }
+  const groups = {
+    required: 'Невиконані вимоги',
+    unknown: 'Потрібно уточнити',
+    preference: 'Розбіжності з побажаннями',
+  }
+  return (
+    <section className="explanation">
+      <h3>Відповідність критеріям · {fit.score}%</h3>
+      <dl>{Object.entries(labels).map(([key, label]) => (
+        <div key={key}><dt>{label}</dt><dd>{fit.breakdown[key as keyof typeof labels]}</dd></div>
+      ))}</dl>
+      {Object.entries(groups).map(([key, label]) => {
+        const warnings = fit.warnings.filter(w => {
+          if (w.kind === 'unknown') return key === 'unknown'
+          return key === (['academics', 'language'].includes(w.criterion) ? 'required' : 'preference')
+        })
+        return warnings.length > 0 && <div key={key} className={key}>
+          <strong>{label}</strong>
+          {warnings.map(w => <p key={w.message}>{w.message.replace(/^Потрібно уточнити\. /, '')}</p>)}
+        </div>
+      })}
+    </section>
+  )
+}
+
+type Props = { id: string, title: string, fit?: Fit, onClose: () => void }
+
+export function ProgrammeDetails({ id, title, fit, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [info, setInfo] = useState<ProgrammeInfo>()
   const [error, setError] = useState(false)
@@ -108,6 +137,7 @@ export function ProgrammeDetails({ id, title, onClose }: Props) {
         <h2>{title}</h2>
         <button aria-label="Закрити" onClick={() => dialog.current?.close()}>×</button>
       </div>
+      {fit && <Explanation fit={fit} />}
       {error ? <p role="alert">Не вдалося завантажити інформацію про програму.</p>
         : info ? <Information info={info} /> : <p role="status">Завантажуємо деталі…</p>}
     </dialog>

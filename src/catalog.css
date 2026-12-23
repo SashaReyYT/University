@@ -173,3 +173,10 @@ html:has(.details[open]) { overflow: hidden; }
   .programme-heading:has(.fit) svg { display: none; }
   .fit { font-size: 12px; }
 }
+
+.details .explanation { border: 0; }
+.explanation dl > div { display: flex; justify-content: space-between; gap: 8px; margin-right: 14px; }
+.explanation > div { padding: 10px 0; }
+.explanation .unknown strong { color: #fcd58d; }
+.explanation .required strong { color: #ffb5ae; }
+.explanation p { margin: 4px 0; }

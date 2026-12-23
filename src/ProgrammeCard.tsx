@@ -29,7 +29,7 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
       <button className="details-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         Детальніше
       </button>
-      {open && <ProgrammeDetails id={programme.id} title={title} onClose={() => setOpen(false)} />}
+      {open && <ProgrammeDetails id={programme.id} title={title} fit={programme.fit} onClose={() => setOpen(false)} />}
     </article>
   )
 }
