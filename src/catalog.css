@@ -180,3 +180,11 @@ html:has(.details[open]) { overflow: hidden; }
 .explanation .unknown strong { color: #fcd58d; }
 .explanation .required strong { color: #ffb5ae; }
 .explanation p { margin: 4px 0; }
+
+.card-actions { display: flex; align-items: center; gap: 12px; border-top: 1px solid #273144; margin-top: 16px; padding-top: 10px; }
+.card-actions .details-link { margin: 0 0 0 auto; }
+.bookmark { color: #b6acff; min-width: 40px; min-height: 40px; display: grid; place-items: center; }
+.details-head .bookmark { margin-left: auto; }
+.bookmark-login { padding: 16px; }
+.bookmark-login .auth-panel { margin: 0; padding: 12px 0; border: none; width: 100%; }
+.bookmark-login > button { color: #b6acff; font-size: 15px; width: auto; }

@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { verifiedOwner } from '../server/auth.js'
+import { changeFavourite, favouriteIds } from '../server/favourites.js'
 import { readPreferences } from '../server/preferences.js'
 import { clearProfile, loadProfile, saveProfile } from '../server/profile.js'
 import { filterOptions, getProgramme, isSort, listProgrammes } from '../server/programmes.js'
@@ -10,19 +11,20 @@ export default async function api(request: IncomingMessage, response: ServerResp
   const id = /^\/api\/programmes\/([\w.-]{1,100})$/.exec(pathname)?.[1]
   const personal = pathname === '/api/recommendations'
   if (personal) response.setHeader('Cache-Control', 'private, no-store')
-  const profile = pathname === '/api/me/profile'
-  if (!profile && !personal && !id && !['/api/health', '/api/programmes', '/api/catalog-options', '/api/me'].includes(pathname)) {
+  const favourites = pathname === '/api/me/favourites'
+  const privateData = favourites || pathname === '/api/me/profile'
+  if (!privateData && !personal && !id && !['/api/health', '/api/programmes', '/api/catalog-options', '/api/me'].includes(pathname)) {
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
-  const methods = profile ? ['GET', 'PUT', 'DELETE'] : [personal ? 'POST' : 'GET']
+  const methods = privateData ? ['GET', 'PUT', 'DELETE'] : [personal ? 'POST' : 'GET']
   if (!methods.includes(request.method ?? '')) {
     response.statusCode = 405
     response.setHeader('Allow', methods.join(', '))
     return response.end(JSON.stringify({ error: 'Method not allowed' }))
   }
   if (pathname === '/api/health') return response.end(JSON.stringify({ ok: true }))
-  if (pathname === '/api/me' || profile) {
+  if (pathname === '/api/me' || privateData) {
     response.setHeader('Cache-Control', 'private, no-store')
     try {
       const ownerId = await verifiedOwner(request.headers.authorization)
@@ -30,7 +32,18 @@ export default async function api(request: IncomingMessage, response: ServerResp
         response.statusCode = 401
         return response.end(JSON.stringify({ error: 'Unauthorized' }))
       }
-      if (!profile) return response.end(JSON.stringify({ ownerId }))
+      if (!privateData) return response.end(JSON.stringify({ ownerId }))
+      if (favourites) {
+        if (request.method === 'GET') return response.end(JSON.stringify(await favouriteIds(ownerId)))
+        const programmeId = searchParams.get('programmeId') ?? ''
+        if (!/^[\w.-]{1,100}$/.test(programmeId)) {
+          response.statusCode = 400
+          return response.end(JSON.stringify({ error: 'Invalid programme' }))
+        }
+        const ok = await changeFavourite(ownerId, programmeId, request.method === 'PUT')
+        if (!ok) response.statusCode = 404
+        return response.end(JSON.stringify({ ok }))
+      }
       if (request.method === 'GET') return response.end(JSON.stringify(await loadProfile(ownerId)))
       if (request.method === 'DELETE') {
         await clearProfile(ownerId)

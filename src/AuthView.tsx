@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { getAuth } from './auth'
 import './auth.css'
 
-export function AuthView({ register = false }: { register?: boolean }) {
+export function AuthView({ register = false, inline = false }: { register?: boolean, inline?: boolean }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -23,7 +23,7 @@ export function AuthView({ register = false }: { register?: boolean }) {
       if (!register) {
         const { error } = await getAuth().signInWithPassword({ email, password })
         if (error) setError('Не вдалося увійти. Перевір адресу, пароль і підтвердження пошти.')
-        else navigate('/', { replace: true })
+        else if (!inline) navigate('/', { replace: true })
         return
       }
       const result = await getAuth().signUp({

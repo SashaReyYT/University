@@ -9,9 +9,10 @@ const verified = {
   sources: { some: { status: 'VERIFIED', verifiedAt: { not: null } } },
 } as const
 
+export const published = { ...verified, university: verified }
+
 export async function filterOptions() {
   const db = getDatabase()
-  const published = { ...verified, university: verified }
   const options = { select: { code: true, name: true }, orderBy: { name: 'asc' } } as const
   const [countries, fields, languages] = await Promise.all([
     db.country.findMany({ ...options, where: { universities: { some: {

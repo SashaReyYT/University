@@ -1,6 +1,7 @@
 import type { ProgrammePage } from '../server/programmes'
 import { useState } from 'react'
 import { ProgrammeDetails } from './ProgrammeDetails'
+import { Bookmark } from './Favourites'
 
 type Programme = ProgrammePage['items'][number]
 
@@ -26,9 +27,12 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
         <li>{fee ? `${fee.amount.toLocaleString('uk-UA')} ${fee.currency} / рік (набір ${fee.year})` : 'Вартість потрібно уточнити'}</li>
         <li>{durationMonths ? `${durationMonths} міс.` : 'Тривалість невідома'}</li>
       </ul>
-      <button className="details-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        Детальніше
-      </button>
+      <div className="card-actions">
+        <Bookmark id={programme.id} />
+        <button className="details-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          Детальніше
+        </button>
+      </div>
       {open && <ProgrammeDetails id={programme.id} title={title} fit={programme.fit} onClose={() => setOpen(false)} />}
     </article>
   )

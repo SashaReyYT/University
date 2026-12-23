@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import { Header } from './Header'
 import { SessionProvider } from './Account'
 import { Profile } from './Profile'
+import { FavouritesProvider } from './Favourites'
 import { Home } from './Home'
 import { Catalog } from './Catalog'
 import { AuthView, Confirmation } from './AuthView'
@@ -11,6 +12,7 @@ import { Questionnaire } from './Questionnaire'
 export function App() {
   return (
     <SessionProvider>
+      <FavouritesProvider>
       <Header />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -24,6 +26,7 @@ export function App() {
         <Route path="/auth/recovery" element={<Recovery key="reset" reset />} />
         <Route path="*" element={<main className="container">Сторінку не знайдено</main>} />
       </Routes>
+      </FavouritesProvider>
     </SessionProvider>
   )
 }

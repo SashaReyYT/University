@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Bookmark } from './Favourites'
 import type { ProgrammeInfo } from '../server/programmes'
 
 const date = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -135,6 +136,7 @@ export function ProgrammeDetails({ id, title, fit, onClose }: Props) {
     <dialog className="details" ref={dialog} aria-label={title} onClose={onClose}>
       <div className="details-head">
         <h2>{title}</h2>
+        <Bookmark id={id} />
         <button aria-label="Закрити" onClick={() => dialog.current?.close()}>×</button>
       </div>
       {fit && <Explanation fit={fit} />}
