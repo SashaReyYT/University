@@ -18,6 +18,22 @@ a.button:hover { border-color: #b6acff; }
 }
 
 .catalog p { color: var(--muted); }
+.search {
+  position: relative;
+  display: block;
+  margin-top: 24px;
+}
+
+.search svg {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search input { padding-left: 46px; }
+.search input::placeholder { color: var(--muted); font-size: 14px; }
 .catalog .button { margin: 24px auto; }
 .programme {
   border-radius: 14px;

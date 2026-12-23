@@ -7,9 +7,19 @@ const verified = {
   sources: { some: { status: 'VERIFIED', verifiedAt: { not: null } } },
 } as const
 
-export async function listProgrammes(page: number) {
+export async function listProgrammes(page: number, query: string) {
   const db = getDatabase()
   const where: Prisma.ProgramWhereInput = { ...verified, university: verified }
+  if (query) {
+    // PostgreSQL ILIKE treats %, _ and backslash as pattern syntax.
+    const text = { contains: query.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } as const
+    where.OR = [
+      { title: text }, { titleUk: text }, { nativeTitle: text },
+      { university: { name: text } },
+      { university: { nativeName: text } },
+      { university: { city: text } },
+    ]
+  }
   const [total, rows] = await db.$transaction([
     db.program.count({ where }),
     db.program.findMany({
