@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ProgrammeInfo } from '../server/programmes'
+
+const date = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeZone: 'UTC' })
+const missing = 'Немає даних'
+const exams: Record<string, string> = {
+  none: 'Без іспитів', scio_osp_mat: 'SCIO OSP / MAT', nmt_required: 'НМТ',
+  internal_written_exam: 'Внутрішній письмовий іспит', interview_portfolio: 'Співбесіда або портфоліо',
+  school_grades_only: 'За шкільними оцінками', sat_act_accepted: 'SAT або ACT',
+}
+const modes: Record<string, string> = {
+  'Full-time': 'Денна', 'Part-time': 'Неповний час', Hybrid: 'Змішана',
+}
+
+function Sources({ items, label }: { items: ProgrammeInfo['sources'], label: string }) {
+  return items.map(({ url, date: checked }, index) => (
+    <p key={index}>
+      <a href={url} target="_blank" rel="noopener noreferrer">{label}</a>
+      {' · Перевірено '}{date.format(new Date(checked))}
+    </p>
+  ))
+}
+
+function Conditions({ rule }: { rule: ProgrammeInfo['requirements'][number] }) {
+  const fee = rule.tuitionPerYear
+  const exam = rule.admissionsExamType
+  return (
+    <section>
+      <h3>Набір {rule.academicYear} · {rule.applicantCategory === 'ua' ? 'Вступники з України' : rule.applicantCategory}</h3>
+      <dl>
+        <dt>Мовні вимоги</dt>
+        <dd>{[rule.language, rule.minLanguageLevel].filter(Boolean).join(' ') || missing}</dd>
+        <dt>Вступні випробування</dt>
+        <dd>{exam && Object.hasOwn(exams, exam) ? exams[exam] : exam ?? missing}</dd>
+        {rule.minGpaRequired != null && <>
+          <dt>Мінімальний середній бал</dt>
+          <dd>{rule.minGpaRequired} {rule.gradingScale === 'ua_12' ? 'з 12' : rule.gradingScale}</dd>
+        </>}
+        {(rule.requiresNMT != null || rule.minNmtScore != null) && <>
+          <dt>НМТ</dt>
+          <dd>{rule.minNmtScore ?? (rule.requiresNMT ? 'Обов’язковий' : 'Не потрібен')}</dd>
+        </>}
+        {(rule.acceptsSat != null || rule.minSatScore != null) && <>
+          <dt>SAT</dt>
+          <dd>{rule.minSatScore ?? (rule.acceptsSat ? 'Приймають' : 'Не приймають')}</dd>
+        </>}
+        <dt>Плата за рік</dt>
+        <dd>{fee != null && rule.currency ? fee.toLocaleString('uk-UA') + ' ' + rule.currency : missing}</dd>
+        <dt>Кінцевий термін подання</dt>
+        <dd>{rule.applicationDeadline ? date.format(new Date(rule.applicationDeadline)) : missing}</dd>
+      </dl>
+      {rule.freeIfStudiedInLocalLanguage && <p>Навчання місцевою мовою безкоштовне.</p>}
+      {rule.feeConditions && <p>{rule.feeConditions}</p>}
+      {rule.notes && <p>{rule.notes}</p>}
+      <Sources items={rule.sources} label="Умови вступу" />
+    </section>
+  )
+}
+
+function Information({ info }: { info: ProgrammeInfo }) {
+  const { university, studyMode } = info
+  return (
+    <>
+      <p>{university.name}</p>
+      <Sources items={info.sources} label="Офіційне джерело програми" />
+      <dl>
+        <dt>Мова навчання</dt><dd>{info.language ?? missing}</dd>
+        <dt>Форма навчання</dt>
+        <dd>{studyMode && Object.hasOwn(modes, studyMode) ? modes[studyMode] : studyMode ?? missing}</dd>
+        <dt>Гуртожиток</dt>
+        <dd>
+          {university.dormitory == null ? missing : university.dormitory ? 'Є' : 'Немає'}
+          {university.dormitory && university.monthlyCost != null && ` · ${university.monthlyCost} € / місяць`}
+        </dd>
+      </dl>
+      <Sources items={university.sources} label="Джерело університету" />
+      {!info.requirements.length && <p>Немає даних про актуальні умови вступу.</p>}
+      {info.requirements.map(rule => (
+        <Conditions key={rule.academicYear + ':' + rule.applicantCategory} rule={rule} />
+      ))}
+    </>
+  )
+}
+
+type Props = { id: string, title: string, onClose: () => void }
+
+export function ProgrammeDetails({ id, title, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [info, setInfo] = useState<ProgrammeInfo>()
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    dialog.current?.showModal()
+    const controller = new AbortController()
+    fetch('/api/programmes/' + encodeURIComponent(id), { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error()
+        return response.json()
+      })
+      .then(setInfo)
+      .catch(() => { if (!controller.signal.aborted) setError(true) })
+    return () => controller.abort()
+  }, [id])
+
+  return (
+    <dialog className="details" ref={dialog} aria-label={title} onClose={onClose}>
+      <div className="details-head">
+        <h2>{title}</h2>
+        <button aria-label="Закрити" onClick={() => dialog.current?.close()}>×</button>
+      </div>
+      {error ? <p role="alert">Не вдалося завантажити інформацію про програму.</p>
+        : info ? <Information info={info} /> : <p role="status">Завантажуємо деталі…</p>}
+    </dialog>
+  )
+}

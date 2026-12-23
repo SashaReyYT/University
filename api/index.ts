@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { filterOptions, isSort, listProgrammes } from '../server/programmes.js'
+import { filterOptions, getProgramme, isSort, listProgrammes } from '../server/programmes.js'
 
 export default async function api(request: IncomingMessage, response: ServerResponse) {
   const { pathname, searchParams } = new URL('http://localhost' + request.url)
   response.setHeader('Content-Type', 'application/json')
-  if (!['/api/health', '/api/programmes', '/api/catalog-options'].includes(pathname)) {
+  const id = /^\/api\/programmes\/([\w.-]{1,100})$/.exec(pathname)?.[1]
+  if (!id && !['/api/health', '/api/programmes', '/api/catalog-options'].includes(pathname)) {
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
@@ -40,8 +41,13 @@ export default async function api(request: IncomingMessage, response: ServerResp
     return response.end(JSON.stringify({ error: 'Invalid page' }))
   }
   try {
-    const data = pathname === '/api/catalog-options' ? await filterOptions()
+    const data = id ? await getProgramme(id)
+      : pathname === '/api/catalog-options' ? await filterOptions()
       : await listProgrammes(page, query, { countries, field, language, maxFee: fee ? Number(fee) : null }, sort)
+    if (!data) {
+      response.statusCode = 404
+      return response.end(JSON.stringify({ error: 'Not found' }))
+    }
     response.end(JSON.stringify(data))
   } catch {
     response.statusCode = 503

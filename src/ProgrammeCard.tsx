@@ -1,9 +1,12 @@
 import type { ProgrammePage } from '../server/programmes'
+import { useState } from 'react'
+import { ProgrammeDetails } from './ProgrammeDetails'
 
 type Programme = ProgrammePage['items'][number]
 
 export function ProgrammeCard({ programme }: { programme: Programme }) {
   const { title, university, language, durationMonths, fee } = programme
+  const [open, setOpen] = useState(false)
   return (
     <article className="programme">
       <div className="programme-heading">
@@ -20,6 +23,10 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
         <li>{fee ? `${fee.amount.toLocaleString('uk-UA')} ${fee.currency} / рік (набір ${fee.year})` : 'Вартість потрібно уточнити'}</li>
         <li>{durationMonths ? `${durationMonths} міс.` : 'Тривалість невідома'}</li>
       </ul>
+      <button className="details-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Детальніше
+      </button>
+      {open && <ProgrammeDetails id={programme.id} title={title} onClose={() => setOpen(false)} />}
     </article>
   )
 }

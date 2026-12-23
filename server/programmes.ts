@@ -101,3 +101,50 @@ export async function listProgrammes(page: number, query: string, filters: Filte
 
 export type ProgrammePage = Awaited<ReturnType<typeof listProgrammes>>
 export type FilterOptions = Awaited<ReturnType<typeof filterOptions>>
+
+const sources = {
+  where: verified.sources.some,
+  select: { sourceUrl: true, verifiedAt: true },
+  orderBy: { verifiedAt: 'desc' },
+} as const
+
+export async function getProgramme(id: string) {
+  const record = await getDatabase().program.findFirst({
+    where: { id, ...verified, university: verified },
+    select: {
+      title: true, titleUk: true, studyMode: true, sources,
+      language: { select: { name: true } },
+      university: { select: { name: true, dormitoryAvailable: true, dormCostEurPerMonth: true, sources } },
+      requirements: {
+        where: { ...verified, academicYear: { gte: new Date().getUTCFullYear() } },
+        orderBy: [{ academicYear: 'desc' }, { applicantCategory: 'asc' }],
+        select: {
+          academicYear: true, applicantCategory: true, tuitionPerYear: true, currency: true,
+          feeConditions: true, freeIfStudiedInLocalLanguage: true, applicationDeadline: true,
+          admissionsExamType: true, requiresNMT: true, minNmtScore: true, minGpaRequired: true,
+          gradingScale: true, acceptsSat: true, minSatScore: true, minLanguageLevel: true,
+          language: { select: { name: true } }, notes: true, sources,
+        },
+      },
+    },
+  })
+  if (!record) return null
+  const links = (items: typeof record.sources) => items.flatMap(({ sourceUrl, verifiedAt }) =>
+    verifiedAt && /^https?:\/\//i.test(sourceUrl) ? [{ url: sourceUrl, date: verifiedAt.toISOString() }] : [])
+  const { university } = record
+  return {
+    title: record.titleUk ?? record.title, studyMode: record.studyMode,
+    language: record.language?.name, sources: links(record.sources),
+    university: {
+      name: university.name, dormitory: university.dormitoryAvailable,
+      monthlyCost: university.dormCostEurPerMonth?.toNumber(), sources: links(university.sources),
+    },
+    requirements: record.requirements.map(rule => ({
+      ...rule, language: rule.language?.name, sources: links(rule.sources),
+      tuitionPerYear: rule.tuitionPerYear?.toNumber(), minGpaRequired: rule.minGpaRequired?.toNumber(),
+      applicationDeadline: rule.applicationDeadline?.toISOString(),
+    })),
+  }
+}
+
+export type ProgrammeInfo = NonNullable<Awaited<ReturnType<typeof getProgramme>>>
