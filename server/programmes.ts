@@ -34,7 +34,19 @@ type Row = {
   year: number | null
 }
 
-export async function listProgrammes(page: number, query: string, filters: Filters) {
+const euroFee = Prisma.sql`CASE WHEN fee.currency = 'EUR' THEN fee.amount END`
+const orders = {
+  name: Prisma.sql`title ASC`,
+  'name-desc': Prisma.sql`title DESC`,
+  tuition: Prisma.sql`${euroFee} ASC NULLS LAST, fee.amount IS NULL`,
+  'tuition-desc': Prisma.sql`${euroFee} DESC NULLS LAST, fee.amount IS NULL`,
+}
+
+export function isSort(value: string): value is keyof typeof orders {
+  return Object.hasOwn(orders, value)
+}
+
+export async function listProgrammes(page: number, query: string, filters: Filters, sort: keyof typeof orders) {
   const { countries, field, language, maxFee } = filters
   const conditions = [
     Prisma.sql`p.status = 'VERIFIED' AND u.status = 'VERIFIED'`,
@@ -78,7 +90,7 @@ export async function listProgrammes(page: number, query: string, filters: Filte
   const db = getDatabase()
   const [[{ total }], rows] = await db.$transaction([
     db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM (${catalog}) results`,
-    db.$queryRaw<Row[]>`${catalog} ORDER BY title, p.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+    db.$queryRaw<Row[]>`${catalog} ORDER BY ${orders[sort]}, p.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
   ], { isolationLevel: 'RepeatableRead' })
   const items = rows.map(({ name, city, amount, currency, year, ...row }) => ({
     ...row, university: { name, city },

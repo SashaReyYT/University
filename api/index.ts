@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { filterOptions, listProgrammes } from '../server/programmes.js'
+import { filterOptions, isSort, listProgrammes } from '../server/programmes.js'
 
 export default async function api(request: IncomingMessage, response: ServerResponse) {
   const { pathname, searchParams } = new URL('http://localhost' + request.url)
@@ -21,6 +21,11 @@ export default async function api(request: IncomingMessage, response: ServerResp
   const field = searchParams.get('field') ?? ''
   const language = searchParams.get('language') ?? ''
   const fee = searchParams.get('maxFee') ?? ''
+  const sort = searchParams.get('sort') ?? 'name'
+  if (!isSort(sort)) {
+    response.statusCode = 400
+    return response.end(JSON.stringify({ error: 'Invalid sort' }))
+  }
   if (countries.length > 250 || [...countries, field, language].some(code => code.length > 100)
       || (fee && !/^\d{1,10}(\.\d{1,2})?$/.test(fee))) {
     response.statusCode = 400
@@ -36,7 +41,7 @@ export default async function api(request: IncomingMessage, response: ServerResp
   }
   try {
     const data = pathname === '/api/catalog-options' ? await filterOptions()
-      : await listProgrammes(page, query, { countries, field, language, maxFee: fee ? Number(fee) : null })
+      : await listProgrammes(page, query, { countries, field, language, maxFee: fee ? Number(fee) : null }, sort)
     response.end(JSON.stringify(data))
   } catch {
     response.statusCode = 503

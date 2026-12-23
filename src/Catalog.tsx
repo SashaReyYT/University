@@ -7,40 +7,51 @@ import './catalog.css'
 export function Catalog() {
   const [input, setInput] = useState('')
   const [filters, setFilters] = useState(new URLSearchParams())
+  const [sort, setSort] = useState('name')
   const query = input.trim().replace(/\s+/g, ' ')
   const params = new URLSearchParams(filters)
   const fee = params.get('maxFee')
   if (fee) params.set('maxFee', String(Number(fee)))
   if (query) params.set('q', query)
+  const filtered = params.size > 0
+  params.set('sort', sort)
   return (
     <main className="container catalog">
       <h1>Каталог програм</h1>
       <div className="catalog-grid">
         <CatalogFilters filters={filters} onChange={setFilters} />
         <section aria-label="Програми">
-          <label className="search">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <circle cx="10" cy="10" r="7" />
-              <path d="m15 15 6 6" />
-            </svg>
-            <input
-              className="field"
-              type="search"
-              aria-label="Програма, університет або місто"
-              placeholder="Програма, університет або місто"
-              maxLength={200}
-              value={input}
-              onChange={event => setInput(event.target.value)}
-            />
-          </label>
-          <Results key={params.toString()} params={params.toString()} />
+          <div className="catalog-tools">
+            <label className="search">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <input
+                className="field"
+                type="search"
+                aria-label="Програма, університет або місто"
+                placeholder="Програма, університет або місто"
+                maxLength={200}
+                value={input}
+                onChange={event => setInput(event.target.value)}
+              />
+            </label>
+            <select className="field" aria-label="Сортування" value={sort} onChange={event => setSort(event.target.value)}>
+              <option value="name">Назва від А до Я</option>
+              <option value="name-desc">Назва від Я до А</option>
+              <option value="tuition">Плата в € за зростанням</option>
+              <option value="tuition-desc">Плата в € за спаданням</option>
+            </select>
+          </div>
+          <Results key={params.toString()} params={params.toString()} filtered={filtered} />
         </section>
       </div>
     </main>
   )
 }
 
-function Results({ params }: { params: string }) {
+function Results({ params, filtered }: { params: string, filtered: boolean }) {
   const query = new URLSearchParams(params).get('q')
   const [result, setResult] = useState<ProgrammePage>()
   const [page, setPage] = useState(1)
@@ -88,7 +99,7 @@ function Results({ params }: { params: string }) {
         </div>
       )}
       {state === 'ready' && result?.total === 0 && (
-        <p>{params ? 'Нічого не знайдено. Зміни пошук або фільтри.'
+        <p>{filtered ? 'Нічого не знайдено. Зміни пошук або фільтри.'
           : 'У каталозі ще немає опублікованих програм.'}</p>
       )}
       {state === 'ready' && result?.hasMore && (

@@ -17,6 +17,15 @@ a.button:hover { border-color: #b6acff; }
 }
 
 .catalog p { color: var(--muted); }
+.catalog-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 255px;
+  gap: 14px;
+}
+
+@media (max-width: 1000px) {
+  .catalog-tools { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
 .search {
   position: relative;
   display: block;
