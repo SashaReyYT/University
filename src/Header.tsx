@@ -17,7 +17,7 @@ export function Header() {
           <NavLink to="/questionnaire">Підбір</NavLink>
           <NavLink to="/catalog">Каталог</NavLink>
           <button disabled>Порівняння</button>
-          <button disabled>Обране</button>
+          <NavLink to="/favourites">Обране</NavLink>
         </nav>
         <Account />
       </div>

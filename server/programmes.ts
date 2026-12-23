@@ -24,7 +24,7 @@ export async function filterOptions() {
   return { countries, fields, languages }
 }
 
-type Filters = { countries: string[], field: string, language: string, maxFee: number | null }
+type Filters = { countries: string[], field: string, language: string, maxFee: number | null, savedBy?: string }
 type Row = {
   id: string
   title: string
@@ -70,6 +70,9 @@ export async function listProgrammes(
   ]
   if (countries.length) conditions.push(Prisma.sql`u."countryCode" IN (${Prisma.join(countries)})`)
   if (field) conditions.push(Prisma.sql`p."fieldOfStudy" = ${field}`)
+  if (filters.savedBy) conditions.push(Prisma.sql`EXISTS (
+    SELECT 1 FROM "Favourite" f WHERE f."programId" = p.id AND f."ownerId" = ${filters.savedBy}::uuid
+  )`)
   if (student) conditions.push(Prisma.sql`p."fieldOfStudy" = ${student.field}`)
   if (language) conditions.push(Prisma.sql`p."languageCode" = ${language}`)
   if (query) {
@@ -112,9 +115,9 @@ export async function listProgrammes(
   const db = getDatabase()
   const offset = (page - 1) * pageSize
   const order = sort === 'match' ? Prisma.sql`p.id` : Prisma.sql`${orders[sort]}, p.id`
-  const limit = student ? Prisma.empty : Prisma.sql`LIMIT ${pageSize} OFFSET ${offset}`
+  const limit = student || filters.savedBy ? Prisma.empty : Prisma.sql`LIMIT ${pageSize} OFFSET ${offset}`
   const rowsQuery = db.$queryRaw<Row[]>`${catalog} ORDER BY ${order} ${limit}`
-  const [rows, counts] = student ? [await rowsQuery, null] as const : await db.$transaction([
+  const [rows, counts] = student || filters.savedBy ? [await rowsQuery, null] as const : await db.$transaction([
     rowsQuery,
     db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM (${catalog}) results`,
   ], { isolationLevel: 'RepeatableRead' })
@@ -137,7 +140,7 @@ export async function listProgrammes(
   if (sort === 'match') results.sort((a, b) => b.score! - a.score!)
   const total = counts?.[0].total ?? results.length
   const items = student ? results.slice(offset, offset + pageSize) : results
-  return { total, items, hasMore: offset + pageSize < total }
+  return { total, items, hasMore: offset + items.length < total }
 }
 
 export type ProgrammePage = Awaited<ReturnType<typeof listProgrammes>>

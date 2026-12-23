@@ -3,6 +3,7 @@ import { Header } from './Header'
 import { SessionProvider } from './Account'
 import { Profile } from './Profile'
 import { FavouritesProvider } from './Favourites'
+import { SavedProgrammes } from './SavedProgrammes'
 import { Home } from './Home'
 import { Catalog } from './Catalog'
 import { AuthView, Confirmation } from './AuthView'
@@ -17,6 +18,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/favourites" element={<SavedProgrammes />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/questionnaire" element={<Questionnaire />} />
         <Route path="/register" element={<AuthView key="register" register />} />

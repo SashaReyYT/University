@@ -34,6 +34,12 @@ export default async function api(request: IncomingMessage, response: ServerResp
       }
       if (!privateData) return response.end(JSON.stringify({ ownerId }))
       if (favourites) {
+        if (request.method === 'GET' && searchParams.get('view') === 'cards') {
+          const saved = await listProgrammes(1, '', {
+            countries: [], field: '', language: '', maxFee: null, savedBy: ownerId,
+          }, 'name', null)
+          return response.end(JSON.stringify(saved.items))
+        }
         if (request.method === 'GET') return response.end(JSON.stringify(await favouriteIds(ownerId)))
         const programmeId = searchParams.get('programmeId') ?? ''
         if (!/^[\w.-]{1,100}$/.test(programmeId)) {
