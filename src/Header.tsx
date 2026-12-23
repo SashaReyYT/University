@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, NavLink } from 'react-router'
 
 export function Header() {
   return (
@@ -13,9 +13,10 @@ export function Header() {
           ChooseUniversity
         </Link>
         <nav aria-label="Основна навігація">
-          {['Підбір', 'Каталог', 'Порівняння', 'Обране'].map(label => (
-            <button key={label} disabled>{label}</button>
-          ))}
+          <button disabled>Підбір</button>
+          <NavLink to="/catalog">Каталог</NavLink>
+          <button disabled>Порівняння</button>
+          <button disabled>Обране</button>
         </nav>
         <button className="button login" disabled>
           <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

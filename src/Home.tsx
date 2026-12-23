@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { Link } from 'react-router'
 import campus from './campus.png'
 
 export function Home() {
@@ -12,7 +13,7 @@ export function Home() {
           <p>Підбери програму навчання за своїми оцінками, знанням мов і бюджетом.</p>
           <div className="actions">
             <button className="button primary" disabled>Підібрати програму</button>
-            <button className="button" disabled>Відкрити каталог</button>
+            <Link className="button" to="/catalog">Відкрити каталог</Link>
           </div>
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />

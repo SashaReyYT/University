@@ -1,9 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { listProgrammes } from '../server/programmes.js'
 
-export default function api(request: IncomingMessage, response: ServerResponse) {
-  const path = request.url?.split('?')[0]
+export default async function api(request: IncomingMessage, response: ServerResponse) {
+  const { pathname, searchParams } = new URL('http://localhost' + request.url)
   response.setHeader('Content-Type', 'application/json')
-  if (path !== '/api/health') {
+  if (pathname !== '/api/health' && pathname !== '/api/programmes') {
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
@@ -12,5 +13,17 @@ export default function api(request: IncomingMessage, response: ServerResponse) 
     response.setHeader('Allow', 'GET')
     return response.end(JSON.stringify({ error: 'Method not allowed' }))
   }
-  response.end(JSON.stringify({ ok: true }))
+  if (pathname === '/api/health') return response.end(JSON.stringify({ ok: true }))
+
+  const page = Number(searchParams.get('page') ?? 1)
+  if (!Number.isInteger(page) || page < 1 || page > 1_000_000) {
+    response.statusCode = 400
+    return response.end(JSON.stringify({ error: 'Invalid page' }))
+  }
+  try {
+    response.end(JSON.stringify(await listProgrammes(page)))
+  } catch {
+    response.statusCode = 503
+    response.end(JSON.stringify({ error: 'Catalogue unavailable' }))
+  }
 }
