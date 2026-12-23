@@ -11,3 +11,20 @@
 .auth-panel .field { margin-top: 6px; background: var(--base); }
 .auth-panel [role="alert"] { margin: 0; color: #ffb5ae; }
 .auth-panel a { color: #b6acff; }
+
+.account { position: relative; }
+.account summary { cursor: pointer; list-style: none; }
+.account > div {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  width: min(280px, 86vw);
+  margin-top: 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.account p { margin: 0 0 14px; }
+.account button { color: #b6acff; min-height: 40px; }

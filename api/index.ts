@@ -1,11 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { verifiedOwner } from '../server/auth.js'
 import { filterOptions, getProgramme, isSort, listProgrammes } from '../server/programmes.js'
 
 export default async function api(request: IncomingMessage, response: ServerResponse) {
   const { pathname, searchParams } = new URL('http://localhost' + request.url)
   response.setHeader('Content-Type', 'application/json')
   const id = /^\/api\/programmes\/([\w.-]{1,100})$/.exec(pathname)?.[1]
-  if (!id && !['/api/health', '/api/programmes', '/api/catalog-options'].includes(pathname)) {
+  if (!id && !['/api/health', '/api/programmes', '/api/catalog-options', '/api/me'].includes(pathname)) {
     response.statusCode = 404
     return response.end(JSON.stringify({ error: 'Not found' }))
   }
@@ -15,6 +16,20 @@ export default async function api(request: IncomingMessage, response: ServerResp
     return response.end(JSON.stringify({ error: 'Method not allowed' }))
   }
   if (pathname === '/api/health') return response.end(JSON.stringify({ ok: true }))
+  if (pathname === '/api/me') {
+    response.setHeader('Cache-Control', 'private, no-store')
+    try {
+      const ownerId = await verifiedOwner(request.headers.authorization)
+      if (!ownerId) {
+        response.statusCode = 401
+        return response.end(JSON.stringify({ error: 'Unauthorized' }))
+      }
+      return response.end(JSON.stringify({ ownerId }))
+    } catch {
+      response.statusCode = 503
+      return response.end(JSON.stringify({ error: 'Auth unavailable' }))
+    }
+  }
 
   const page = Number(searchParams.get('page') ?? 1)
   const query = (searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')

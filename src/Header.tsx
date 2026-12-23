@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import { Account } from './Account'
 
 export function Header() {
   return (
@@ -18,13 +19,7 @@ export function Header() {
           <button disabled>Порівняння</button>
           <button disabled>Обране</button>
         </nav>
-        <Link to="/register" className="button login">
-          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <circle cx="10" cy="7" r="3.5" />
-            <path d="M3 18v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2" />
-          </svg>
-          Реєстрація
-        </Link>
+        <Account />
       </div>
     </header>
   )

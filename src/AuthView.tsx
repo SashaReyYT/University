@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { getAuth } from './auth'
 import './auth.css'
 
-export function AuthView() {
+export function AuthView({ register = false }: { register?: boolean }) {
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -14,10 +15,17 @@ export function AuthView() {
     const email = String(data.get('email')).trim()
     const password = String(data.get('password'))
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Введи коректну електронну адресу.')
-    if (password.length < 8) return setError('Пароль має містити щонайменше 8 символів.')
+    if (!password) return setError('Введи пароль.')
+    if (register && password.length < 8) return setError('Пароль має містити щонайменше 8 символів.')
     setBusy(true)
     setError('')
     try {
+      if (!register) {
+        const { error } = await getAuth().signInWithPassword({ email, password })
+        if (error) setError('Не вдалося увійти. Перевір адресу, пароль і підтвердження пошти.')
+        else navigate('/', { replace: true })
+        return
+      }
       const result = await getAuth().signUp({
         email, password, options: { emailRedirectTo: location.origin + '/auth/confirm' },
       })
@@ -37,19 +45,20 @@ export function AuthView() {
 
   return (
     <main className="auth-panel">
-      <h1>Реєстрація</h1>
+      <h1>{register ? 'Реєстрація' : 'Вхід'}</h1>
       {notice ? <p role="status">{notice}</p> : (
         <form onSubmit={submit} noValidate>
           <label>Електронна пошта
             <input className="field" name="email" type="email" autoComplete="email" required />
           </label>
           <label>Пароль
-            <input className="field" name="password" type="password" autoComplete="new-password" required />
+            <input className="field" name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required />
           </label>
           {error && <p role="alert">{error}</p>}
-          <button className="button primary" disabled={busy}>Зареєструватися</button>
+          <button className="button primary" disabled={busy}>{register ? 'Зареєструватися' : 'Увійти'}</button>
         </form>
       )}
+      <p>{register ? <Link to="/login">Увійти</Link> : <Link to="/register">Зареєструватися</Link>}</p>
       <Link to="/catalog">До каталогу</Link>
     </main>
   )
