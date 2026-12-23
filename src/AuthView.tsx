@@ -60,7 +60,6 @@ export function AuthView({ register = false, inline = false }: { register?: bool
       )}
       <p>{register ? <Link to="/login">Увійти</Link> : <Link to="/register">Зареєструватися</Link>}</p>
       {!register && <p><Link to="/forgot">Забув пароль?</Link></p>}
-      <Link to="/catalog">До каталогу</Link>
     </main>
   )
 }
@@ -88,7 +87,6 @@ export function Confirmation() {
     <main className="auth-panel">
       <h1>Підтвердження пошти</h1>
       <p role="status">{message}</p>
-      <Link to="/catalog">До каталогу</Link>
     </main>
   )
 }

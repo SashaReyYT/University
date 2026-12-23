@@ -16,7 +16,6 @@ export function SavedProgrammes() {
         : failed ? <p role="alert">Не вдалося завантажити обране.</p>
         : ids.length ? <SavedList key={user.id} owner={user.id} />
         : <p>Тут ще немає програм. Натисни закладку в каталозі, щоб зберегти програму.</p>}
-      <Link to="/catalog">До каталогу</Link>
     </main>
   )
 }

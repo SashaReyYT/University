@@ -81,7 +81,7 @@ export function CompareView() {
           <h1>Порівняння програм</h1>
           <p>Обрано {ids.length} з {limit}</p>
         </div>
-        <Link className="button" to="/catalog">{ids.length < limit ? 'Додати програму' : 'До каталогу'}</Link>
+        {ids.length < limit && <Link className="button" to="/catalog">Додати програму</Link>}
       </div>
       {error ? <button className="button" onClick={() => setAttempt(attempt + 1)}>Завантажити ще раз</button>
         : !ready ? <p role="status">Завантажуємо програми…</p>
