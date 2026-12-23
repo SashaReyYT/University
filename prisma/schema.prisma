@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Status {
+  DRAFT
+  VERIFIED
+  CONFLICT
+}
+
+model Country {
+  code         String       @id
+  name         String
+  flagEmoji    String?
+  universities University[]
+}
+
+model Language {
+  code         String        @id
+  name         String
+  programs     Program[]
+  requirements Requirement[]
+  universities University[]
+}
+
+model Field {
+  code     String    @id
+  name     String
+  programs Program[]
+}
+
+model University {
+  id                         String       @id
+  name                       String
+  nativeName                 String?
+  countryCode                String
+  country                    Country      @relation(fields: [countryCode], references: [code])
+  city                       String?
+  type                       String?
+  website                    String?
+  foundedYear                Int?
+  description                String?
+  descriptionUk              String?
+  rankingWorld               Int?
+  rankingNational            Int?
+  rankingYear                Int?
+  dormitoryAvailable         Boolean?
+  dormCostEurPerMonth        Decimal?     @db.Decimal(12, 2)
+  avgLivingCostEurPerMonth   Decimal?     @db.Decimal(12, 2)
+  internationalOfficeSupport Boolean?
+  erasmusExchange            Boolean?
+  image                      String?
+  availableLanguages         Language[]
+  programs                   Program[]
+  sources                    DataSource[]
+  status                     Status       @default(DRAFT)
+
+  @@index([countryCode])
+}
+
+model Program {
+  id                   String        @id
+  universityId         String
+  university           University    @relation(fields: [universityId], references: [id])
+  title                String
+  titleUk              String?
+  nativeTitle          String?
+  degreeLevel          String?
+  fieldOfStudy         String?
+  field                Field?        @relation(fields: [fieldOfStudy], references: [code])
+  subField             String?
+  languageCode         String?
+  language             Language?     @relation(fields: [languageCode], references: [code])
+  durationMonths       Int?
+  studyMode            String?
+  officialProgrammeUrl String?
+  highlights           Json?
+  highlightsUk         Json?
+  careerOutcomes       Json?
+  careerOutcomesUk     Json?
+  grade11Advice        String?
+  grade11AdviceUk      String?
+  status               Status        @default(DRAFT)
+  requirements         Requirement[]
+  sources              DataSource[]
+  favourites           Favourite[]
+
+  @@index([universityId])
+  @@index([fieldOfStudy])
+}
+
+model Requirement {
+  id                           String       @id @default(cuid())
+  programId                    String
+  program                      Program      @relation(fields: [programId], references: [id])
+  academicYear                 Int
+  applicantCategory            String
+  tuitionPerYear               Decimal?     @db.Decimal(12, 2)
+  currency                     String?      @db.Char(3)
+  freeIfStudiedInLocalLanguage Boolean?
+  feeConditions                String?
+  applicationOpens             DateTime?    @db.Date
+  applicationDeadline          DateTime?    @db.Date
+  admissionsExamType           String?
+  requiresNMT                  Boolean?
+  minGpaRequired               Decimal?
+  gradingScale                 String?
+  minNmtScore                  Int?
+  acceptsSat                   Boolean?
+  minSatScore                  Int?
+  admissionDifficultyTier      String?
+  languageCode                 String?
+  language                     Language?    @relation(fields: [languageCode], references: [code])
+  minLanguageLevel             String?
+  notes                        String?
+  sources                      DataSource[]
+  status                       Status       @default(DRAFT)
+
+  @@unique([programId, academicYear, applicantCategory])
+}
+
+model DataSource {
+  id            String       @id @default(cuid())
+  name          String?
+  sourceUrl     String
+  evidenceFor   String
+  verifiedAt    DateTime?    @db.Timestamptz
+  lastSyncAt    DateTime?    @db.Timestamptz
+  academicYear  Int?
+  status        Status       @default(DRAFT)
+  universityId  String?
+  university    University?  @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  programId     String?
+  program       Program?     @relation(fields: [programId], references: [id], onDelete: Cascade)
+  requirementId String?
+  requirement   Requirement? @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@index([programId])
+  @@index([requirementId])
+  @@index([universityId])
+}
+
+model StudentProfile {
+  ownerId                  String   @id @db.Uuid
+  name                     String?
+  countryOfOrigin          String?
+  gradingScale             String?
+  subjectGrades            Json?
+  profileScore             Decimal?
+  educationStage           String?
+  degreeLevel              String?
+  fieldOfStudy             String?
+  subInterests             Json?
+  schoolGpa                Decimal?
+  nmtStatus                String?
+  nmtScore                 Int?
+  satStatus                String?
+  satScore                 Int?
+  languages                Json?
+  targetCountries          Json?
+  universityTypePreference String?
+  maxTuitionEur            Decimal? @db.Decimal(12, 2)
+  monthlyLivingBudgetEur   Decimal? @db.Decimal(12, 2)
+  priorities               Json?
+}
+
+model Favourite {
+  id                   String    @id @default(cuid())
+  ownerId              String    @db.Uuid
+  programId            String
+  program              Program   @relation(fields: [programId], references: [id])
+  savedAt              DateTime  @default(now()) @db.Timestamptz
+  status               String?
+  userNotes            String?
+  notes                String?
+  targetSubmissionDate DateTime? @db.Date
+
+  @@unique([ownerId, programId])
+}
