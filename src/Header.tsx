@@ -14,7 +14,7 @@ export function Header() {
           ChooseUniversity
         </Link>
         <nav aria-label="Основна навігація">
-          <button disabled>Підбір</button>
+          <NavLink to="/questionnaire">Підбір</NavLink>
           <NavLink to="/catalog">Каталог</NavLink>
           <button disabled>Порівняння</button>
           <button disabled>Обране</button>

@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { User } from '@supabase/supabase-js'
 import { getAuth } from './auth'
+import { draftKey } from './preferences'
 
 export function Account() {
   const [user, setUser] = useState<User | null>()
   useEffect(() => {
     try {
-      const { data } = getAuth().onAuthStateChange((_, session) => {
+      const { data } = getAuth().onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') sessionStorage.removeItem(draftKey)
         setUser(session?.user ?? null)
       })
       return () => data.subscription.unsubscribe()

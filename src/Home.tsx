@@ -3,8 +3,6 @@ import { Link } from 'react-router'
 import campus from './campus.png'
 
 export function Home() {
-  const help = useRef<HTMLDialogElement>(null)
-
   return (
     <>
       <main className="container hero">
@@ -12,12 +10,21 @@ export function Home() {
           <h1>Знайди свій<br />університет</h1>
           <p>Підбери програму навчання за своїми оцінками, знанням мов і бюджетом.</p>
           <div className="actions">
-            <button className="button primary" disabled>Підібрати програму</button>
+            <Link className="button primary" to="/questionnaire">Підібрати програму</Link>
             <Link className="button" to="/catalog">Відкрити каталог</Link>
           </div>
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />
       </main>
+      <HelpFooter />
+    </>
+  )
+}
+
+export function HelpFooter() {
+  const help = useRef<HTMLDialogElement>(null)
+  return (
+    <>
       <footer className="container">
         <span>ChooseUniversity · Демоверсія</span>
         <button className="help" aria-haspopup="dialog" onClick={() => help.current?.showModal()}>

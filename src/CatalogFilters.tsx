@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { FilterOptions } from '../server/programmes'
+import { useOptions } from './useOptions'
 
 type Props = { filters: URLSearchParams, onChange: (next: URLSearchParams) => void }
 
 export function CatalogFilters({ filters, onChange }: Props) {
-  const [options, setOptions] = useState<FilterOptions>()
-  const [error, setError] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+  const { options, error, retry } = useOptions()
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 841px)').matches)
 
   useEffect(() => {
@@ -15,19 +13,6 @@ export function CatalogFilters({ filters, onChange }: Props) {
     wide.addEventListener('change', resize)
     return () => wide.removeEventListener('change', resize)
   }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    setError(false)
-    fetch('/api/catalog-options', { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error()
-        return response.json()
-      })
-      .then(setOptions)
-      .catch(() => { if (!controller.signal.aborted) setError(true) })
-    return () => controller.abort()
-  }, [attempt])
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(filters)
@@ -42,7 +27,7 @@ export function CatalogFilters({ filters, onChange }: Props) {
       <details open={open} onToggle={event => setOpen(event.currentTarget.open)}>
         <summary>Фільтри{filters.size > 0 && ` (${filters.size})`}</summary>
         <div className="filter-controls">
-          {error && <button onClick={() => setAttempt(attempt + 1)}>Завантажити фільтри ще раз</button>}
+          {error && <button onClick={retry}>Завантажити фільтри ще раз</button>}
           {!options && !error && <span>Завантажуємо…</span>}
           {options && (
             <>

@@ -4,6 +4,7 @@ import { Home } from './Home'
 import { Catalog } from './Catalog'
 import { AuthView, Confirmation } from './AuthView'
 import { Recovery } from './Recovery'
+import { Questionnaire } from './Questionnaire'
 
 export function App() {
   return (
@@ -12,6 +13,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/questionnaire" element={<Questionnaire />} />
         <Route path="/register" element={<AuthView key="register" register />} />
         <Route path="/login" element={<AuthView key="login" />} />
         <Route path="/auth/confirm" element={<Confirmation />} />
