@@ -18,7 +18,7 @@ export function Header() {
         <nav aria-label="Основна навігація">
           <NavLink to="/questionnaire">Підбір</NavLink>
           <NavLink to="/catalog">Каталог</NavLink>
-          <button disabled>Порівняння ({ids.length})</button>
+          <NavLink to="/compare">Порівняння ({ids.length})</NavLink>
           <NavLink to="/favourites">Обране</NavLink>
         </nav>
         <Account />

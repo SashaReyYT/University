@@ -4,7 +4,7 @@ import type { ProgrammeInfo } from '../server/programmes'
 
 const date = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeZone: 'UTC' })
 const missing = 'Немає даних'
-const exams: Record<string, string> = {
+export const exams: Record<string, string> = {
   none: 'Без іспитів', scio_osp_mat: 'SCIO OSP / MAT', nmt_required: 'НМТ',
   internal_written_exam: 'Внутрішній письмовий іспит', interview_portfolio: 'Співбесіда або портфоліо',
   school_grades_only: 'За шкільними оцінками', sat_act_accepted: 'SAT або ACT',

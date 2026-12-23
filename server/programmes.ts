@@ -156,9 +156,12 @@ export async function getProgramme(id: string) {
   const record = await getDatabase().program.findFirst({
     where: { id, ...verified, university: verified },
     select: {
-      title: true, titleUk: true, studyMode: true, sources,
+      title: true, titleUk: true, studyMode: true, degreeLevel: true, durationMonths: true, sources,
       language: { select: { name: true } },
-      university: { select: { name: true, dormitoryAvailable: true, dormCostEurPerMonth: true, sources } },
+      university: { select: {
+        name: true, city: true, country: { select: { name: true } }, avgLivingCostEurPerMonth: true,
+        dormitoryAvailable: true, dormCostEurPerMonth: true, sources,
+      } },
       requirements: {
         where: { ...verified, academicYear: { gte: new Date().getUTCFullYear() } },
         orderBy: [{ academicYear: 'desc' }, { applicantCategory: 'asc' }],
@@ -178,9 +181,11 @@ export async function getProgramme(id: string) {
   const { university } = record
   return {
     title: record.titleUk ?? record.title, studyMode: record.studyMode,
+    degree: record.degreeLevel, months: record.durationMonths,
     language: record.language?.name, sources: links(record.sources),
     university: {
       name: university.name, dormitory: university.dormitoryAvailable,
+      city: university.city, country: university.country.name, living: university.avgLivingCostEurPerMonth?.toNumber(),
       monthlyCost: university.dormCostEurPerMonth?.toNumber(), sources: links(university.sources),
     },
     requirements: record.requirements.map(rule => ({

@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { Header } from './Header'
 import { ComparisonProvider } from './Comparison'
+import { CompareView } from './CompareView'
 import { SessionProvider } from './Account'
 import { Profile } from './Profile'
 import { FavouritesProvider } from './Favourites'
@@ -20,6 +21,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/catalog" element={<Catalog />} />
+            <Route path="/compare" element={<CompareView />} />
             <Route path="/favourites" element={<SavedProgrammes />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/questionnaire" element={<Questionnaire />} />
