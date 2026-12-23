@@ -1,0 +1,47 @@
+import { useRef } from 'react'
+import campus from './campus.png'
+
+export function Home() {
+  const help = useRef<HTMLDialogElement>(null)
+
+  return (
+    <>
+      <main className="container hero">
+        <div>
+          <h1>Знайди свій<br />університет</h1>
+          <p>Підбери програму навчання за своїми оцінками, знанням мов і бюджетом.</p>
+          <div className="actions">
+            <button className="button primary" disabled>Підібрати програму</button>
+            <button className="button" disabled>Відкрити каталог</button>
+          </div>
+        </div>
+        <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />
+      </main>
+      <footer className="container">
+        <span>ChooseUniversity · Демоверсія</span>
+        <button className="help" aria-haspopup="dialog" onClick={() => help.current?.showModal()}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" />
+            <path d="M8 7v5M8 4v1.5" strokeWidth="1.5" />
+          </svg>
+          Як працює підбір
+        </button>
+      </footer>
+      <dialog ref={help} aria-labelledby="help-title">
+        <h2 id="help-title">Як працює підбір</h2>
+        <p>Спочатку обери напрям навчання. До результатів потраплять лише програми цього напряму.</p>
+        <p>Кожна програма може отримати до 100 балів за відповідність твоїм умовам.</p>
+        <ul>
+          <li>Оцінки та іспити — до 30 балів.</li>
+          <li>Бюджет — до 15 за навчання і до 15 за проживання.</li>
+          <li>Знання мови — до 25 балів.</li>
+          <li>Бажана країна — до 15 балів.</li>
+        </ul>
+        <p>Відсоток збігу не прогнозує ймовірність вступу. Непідтверджені вимоги потрібно уточнити.</p>
+        <form method="dialog">
+          <button className="button primary">Зрозуміло</button>
+        </form>
+      </dialog>
+    </>
+  )
+}

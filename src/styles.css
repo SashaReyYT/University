@@ -1,4 +1,212 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+:root {
+  color-scheme: dark;
+  --base: #080d1c;
+  --panel: #111827;
+  --accent: #654fee;
+  --text: #f8fafc;
+  --muted: #b4bfd2;
+  --border: #404b60;
+  font: 16px/1.5 'Inter Variable', Arial, sans-serif;
+  letter-spacing: -.015em;
+  color: var(--text);
+  background: var(--base);
+}
+
+* { box-sizing: border-box; }
+body, h1, h2 { margin: 0; }
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: min(1180px, 88%);
+  margin-inline: auto;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .72;
+}
+
+:focus-visible {
+  outline: 3px solid #b6acff;
+  outline-offset: 4px;
+}
+
+.button, .field {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  min-height: 48px;
+}
+
+.field {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--panel);
+}
+
+.button, .brand, .help, .bar, nav, footer, .actions {
+  display: flex;
+  align-items: center;
+}
+
+.button {
+  justify-content: center;
+  gap: 9px;
+  padding: 0 23px;
+  font-weight: 650;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.button:enabled:hover { border-color: #b6acff; }
+header { border-bottom: 1px solid #202a3c; }
+.bar, footer { justify-content: space-between; }
+.bar { min-height: 82px; }
+.brand {
+  gap: 11px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 21px;
+  letter-spacing: -1.1px;
+  color: #c9ceff;
+}
+
+.brand svg { width: 39px; }
+nav {
+  gap: 36px;
+  margin-right: 5%;
+  font-size: 15px;
+}
+
+.login {
+  min-height: 40px;
+  padding-inline: 18px;
+  font-size: 14px;
+}
+
+.hero {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 46% 54%;
+  align-items: center;
+  padding-block: 56px 70px;
+}
+
+h1 {
+  font-size: clamp(54px, 5.45vw, 80px);
+  letter-spacing: -.059em;
+  line-height: 1.065;
+}
+
+.hero p {
+  margin: 26px 0 36px;
+  max-width: 470px;
+  font-size: 19px;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+.hero img {
+  width: 105%;
+  height: auto;
+  margin-left: -2%;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(to right, transparent, black 5% 95%, transparent),
+    linear-gradient(to bottom, transparent, black 7% 91%, transparent);
+  mask-composite: intersect;
+}
+
+.actions { gap: 13px; flex-wrap: wrap; }
+.actions .button { min-height: 53px; }
+footer {
+  min-height: 76px;
+  border-top: 1px solid #242e40;
+  font-size: 13px;
+  color: #929fb7;
+  gap: 12px;
+}
+
+.help {
+  min-height: 44px;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.help:hover { color: var(--text); }
+dialog {
+  width: min(92%, 510px);
+  max-height: 90svh;
+  padding: clamp(20px, 4vw, 32px);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+dialog::backdrop { background: rgb(0 0 0 / 65%); }
+dialog p { color: var(--muted); }
+dialog ul { padding-left: 20px; }
+dialog form { margin-top: 24px; }
+
+@media (max-width: 1100px) {
+  .container { width: 92%; }
+  nav { margin: 0; gap: 20px; }
+  .actions .button { padding-inline: 16px; font-size: 14px; }
+  .hero p { font-size: 17px; }
+}
+
+@media (max-width: 840px) {
+  .bar { flex-wrap: wrap; padding-top: 14px; gap: 4px; }
+  .brand { font-size: 19px; gap: 7px; }
+  .brand svg { width: 34px; }
+  .login { padding-inline: 13px; min-height: 36px; }
+  nav {
+    order: 1;
+    width: 100%;
+    min-height: 54px;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .hero {
+    grid-template-columns: 100%;
+    text-align: center;
+    gap: 26px;
+    padding-block: 42px 34px;
+  }
+  .hero p { margin: 18px auto 24px; }
+  .hero img { width: min(100%, 430px); margin: auto; }
+  .actions { justify-content: center; }
+}
+
+@media (max-width: 540px) {
+  .container { width: 90%; }
+  nav { font-size: 13px; flex-wrap: wrap; }
+  h1 { font-size: clamp(36px, 11.5vw, 55px); line-height: 1.13; }
+  .hero p { font-size: 16px; line-height: 1.5; }
+  .actions { display: grid; gap: 10px; }
+  .actions .button { min-height: 48px; font-size: 15px; }
+  footer { min-height: 67px; font-size: 12px; flex-wrap: wrap; gap: 4px; }
+  .help { font-size: 13px; }
 }
