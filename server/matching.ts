@@ -30,7 +30,7 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   const { minGpa, scale, minNmt, requiresNmt, exam } = programme
   const needsNmt = requiresNmt || exam === 'nmt_required' || minNmt !== null
   if (minGpa !== null) {
-    if (scale !== 'ua_12' || minGpa < 1 || minGpa > 12) unknown('academics', 'Шкала оцінок несумісна.')
+    if ((student.gradingScale ?? 'ua_12') !== 'ua_12' || scale !== 'ua_12' || minGpa < 1 || minGpa > 12) unknown('academics', 'Шкала оцінок несумісна.')
     else if (student.schoolGpa < minGpa) unmet('academics', `Мінімальний бал ${minGpa}, у тебе ${student.schoolGpa}.`)
   } else if (!needsNmt || exam === 'school_grades_only') {
     unknown('academics', 'Немає підтвердженого порога оцінок.')
@@ -60,17 +60,19 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   const living = budget('living', programme.monthlyLivingEur, student.monthlyLivingBudgetEur)
   const cefr = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
   const required = cefr.indexOf(programme.level ?? '')
-  const gap = required - cefr.indexOf(student.level)
+  const skill = (student.languages ?? { [student.language]: student.level })[programme.language ?? '']
+  const gap = required - cefr.indexOf(skill)
   let language = 0
   if (!programme.language || required < 0) unknown('language', 'Мову або потрібний рівень не підтверджено.')
-  else if (programme.language !== student.language) unmet('language', 'Мова навчання відрізняється від обраної.')
+  else if (!skill) unmet('language', 'Мова навчання відрізняється від обраної.')
   else if (gap <= 0) language = points.language
   else {
     if (gap === 1) language = points.oneBelow
-    unmet('language', `Потрібен рівень ${programme.level}, у тебе ${student.level}.`)
+    unmet('language', `Потрібен рівень ${programme.level}, у тебе ${skill}.`)
   }
 
-  const country = student.country === null || student.country === programme.country ? points.country : 0
+  const targets = student.targetCountries ?? (student.country ? [student.country] : [])
+  const country = !targets.length || targets.includes(programme.country) ? points.country : 0
   if (!country) unmet('country', 'Програма в іншій країні.')
   const breakdown = { academics, tuition, living, language, country }
   const uncertain = new Set(warnings.filter(w => w.kind === 'unknown').map(w => w.criterion))

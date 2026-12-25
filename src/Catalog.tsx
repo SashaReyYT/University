@@ -53,7 +53,7 @@ export function Catalog({ student, onEdit }: CatalogProps) {
               <option value="tuition-desc">Плата в € за спаданням</option>
             </select>
           </div>
-          <Results key={params.toString()} params={params.toString()} filtered={filtered || !!student} student={student} />
+          <Results key={params.toString()} params={params.toString()} filtered={filtered} student={student} />
         </section>
       </div>
     </main>
@@ -111,7 +111,8 @@ function Results({ params, filtered, student }: { params: string, filtered: bool
         </div>
       )}
       {state === 'ready' && result?.total === 0 && (
-        <p>{filtered ? 'Нічого не знайдено. Зміни пошук або фільтри.'
+        <p>{student && !filtered ? 'Для цього ступеня й спеціальності ще немає перевірених програм. Спробуй ширший напрям.'
+          : filtered ? 'Нічого не знайдено. Зміни пошук або фільтри.'
           : 'У каталозі ще немає опублікованих програм.'}</p>
       )}
       {state === 'ready' && result?.hasMore && (

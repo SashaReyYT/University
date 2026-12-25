@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { privateRequest, useUser } from './session'
-import { draftKey, stages, type Preferences } from './preferences'
+import { degrees, draftKey, sat, scales, stages, type Preferences } from './preferences'
+import topics from './interests.json'
+import type { FilterOptions } from '../server/programmes'
 import { useOptions } from './useOptions'
 
 export function SaveProfile({ student }: { student: Preferences }) {
@@ -39,7 +41,7 @@ function SavedAnswers({ owner }: { owner: string }) {
   const navigate = useNavigate()
   const [student, setStudent] = useState<Preferences | null>()
   const [error, setError] = useState(false)
-  const { options } = useOptions()
+  const { options } = useOptions(true)
   useEffect(() => {
     privateRequest<Preferences | null>(owner, 'profile').then(setStudent).catch(() => setError(true))
   }, [owner])
@@ -47,14 +49,9 @@ function SavedAnswers({ owner }: { owner: string }) {
   if (error) return <p role="alert">Не вдалося завантажити анкету.</p>
   if (student === undefined) return <p>Завантажуємо…</p>
   if (!student) return <><p>Збереженої анкети ще немає.</p><Link to="/questionnaire">Пройти підбір</Link></>
-  const field = options?.fields.find(f => f.code === student.field)?.name ?? student.field
-  const country = options?.countries.find(c => c.code === student.country)?.name ?? student.country
-  const language = options?.languages.find(l => l.code === student.language)?.name ?? student.language
   function edit() {
     if (!student) return
-    const answers = Object.fromEntries(Object.entries(student).map(([key, value]) =>
-      [key, String(value ?? (key === 'country' ? '*' : ''))]))
-    sessionStorage.setItem(draftKey, JSON.stringify({ step: 0, answers }))
+    sessionStorage.setItem(draftKey, JSON.stringify({ step: 0, answers: student }))
     navigate('/questionnaire', { state: { editProfile: true } })
   }
 
@@ -69,13 +66,26 @@ function SavedAnswers({ owner }: { owner: string }) {
     }
   }
   return <>
-    <p>{stages[student.educationStage]} · Середній бал {student.schoolGpa} · НМТ {student.nmtScore ?? 'не вказано'}</p>
-    <p>{field} · {country ?? 'Усі країни'}</p>
-    <p>{language} · {student.level}</p>
-    <p>Навчання до {student.maxTuitionEur} € на рік. Проживання до {student.monthlyLivingBudgetEur} € на місяць.</p>
+    <AnswerSummary student={student} options={options} />
     <div className="profile-actions">
       <button className="button primary" onClick={edit}>Редагувати анкету</button>
       <button className="button" onClick={clear}>Очистити анкету</button>
     </div>
+  </>
+}
+
+export function AnswerSummary({ student: a, options }: { student: Preferences, options?: FilterOptions }) {
+  const topic = topics[a.field as keyof typeof topics]
+  const names = (items: Record<string, string>, ids: string[]) => ids.map(id => items[id] ?? id).join(', ')
+  const label = (key: keyof FilterOptions, code: string) => options?.[key].find(o => o.code === code)?.name ?? code
+  return <>
+    <p>{stages[a.educationStage]} · {degrees[a.degreeLevel ?? 'bachelor']}</p>
+    <p>{a.targetCountries?.map(c => label('countries', c)).join(', ') || 'Усі країни'}</p>
+    <p>{Object.entries(a.languages ?? {}).map(([code, level]) => label('languages', code) + ' ' + level).join(', ')}</p>
+    <p>{label('fields', a.field)} · {names(topic?.interests ?? {}, a.subInterests ?? []) || 'Усі спеціальності'}</p>
+    <p>Середній бал {a.schoolGpa} ({scales[a.gradingScale ?? 'ua_12'][0]}) · НМТ {a.nmtScore ?? 'не вказано'}</p>
+    {Object.entries(a.subjectGrades ?? {}).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
+    <p>SAT · {sat[a.satStatus ?? 'not_taken']} {a.satScore}</p>
+    <p>Навчання до {a.maxTuitionEur} € на рік. Проживання до {a.monthlyLivingBudgetEur} € на місяць.</p>
   </>
 }

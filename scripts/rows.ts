@@ -39,6 +39,7 @@ export const programs = z.strictObject({
   officialProgrammeUrl: link,
   degreeLevel: optional(key),
   fieldOfStudy: key,
+  subField: optional(key),
   fieldName: text,
   languageCode: key,
   language: text,

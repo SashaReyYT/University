@@ -99,7 +99,7 @@ export default async function api(request: IncomingMessage, response: ServerResp
   }
   try {
     const data = id ? await getProgramme(id)
-      : pathname === '/api/catalog-options' ? await filterOptions()
+      : pathname === '/api/catalog-options' ? await filterOptions(searchParams.has('questionnaire'))
       : await listProgrammes(page, query, { countries, field, language, maxFee: fee ? Number(fee) : null }, sort, student)
     if (!data) {
       response.statusCode = 404

@@ -1,0 +1,142 @@
+{
+  "computer_science": {
+    "interests": {
+      "software_eng": "Розробка ПЗ (Software Engineering)",
+      "ai_data_science": "Штучний інтелект & Data Science",
+      "cybersecurity": "Кібербезпека & Захист інформації",
+      "game_dev": "Розробка ігор (GameDev & Unity/Unreal)",
+      "web_mobile": "Web & Mobile розробка (iOS / Android)",
+      "cloud_devops": "Хмарні технології & DevOps",
+      "ui_ux_tech": "UI/UX & Продуктовий дизайн",
+      "computer_engineering": "Комп’ютерна інженерія",
+      "computer_science": "Комп’ютерні науки"
+    },
+    "subjects": {
+      "math": "Математика (Алгебра / Геометрія)",
+      "english": "Англійська / Іноземна мова",
+      "informatics": "Інформатика / Програмування",
+      "physics": "Фізика"
+    }
+  },
+  "business_economics": {
+    "interests": {
+      "intl_business": "Міжнародний бізнес та менеджмент",
+      "finance_banking": "Фінанси, банківська справа та FinTech",
+      "digital_marketing": "Digital-маркетинг, SMM та E-commerce",
+      "logistics_supply": "Міжнародна логістика та Supply Chain",
+      "accounting_audit": "Бухгалтерський облік, консалтинг та аудит",
+      "entrepreneurship": "Стартапи та інноваційне підприємництво",
+      "economics": "Економіка",
+      "management": "Менеджмент"
+    },
+    "subjects": {
+      "math": "Математика",
+      "english": "Англійська мова",
+      "geography": "Географія та економіка",
+      "history": "Історія"
+    }
+  },
+  "engineering_tech": {
+    "interests": {
+      "robotics_automation": "Робототехніка та мехатроніка",
+      "mechanical_eng": "Машинобудування та матеріалознавство",
+      "electrical_electronics": "Електротехніка та мікроелектроніка",
+      "automotive_aero": "Автомобілебудування та аерокосмічна інженерія",
+      "renewable_energy": "Зелена енергетика та енергоефективність",
+      "civil_engineering": "Будівельна інженерія та інфраструктура",
+      "chemical_engineering": "Хімічна інженерія"
+    },
+    "subjects": {
+      "math": "Математика",
+      "physics": "Фізика",
+      "english": "Англійська мова"
+    }
+  },
+  "medicine_healthcare": {
+    "interests": {
+      "general_medicine": "Лікувальна справа (Загальна медицина)",
+      "dentistry": "Стоматологія",
+      "pharmacy": "Фармація та розробка ліків",
+      "physiotherapy": "Фізіотерапія та медична реабілітація",
+      "public_health": "Громадське здоров’я та медсестринство",
+      "veterinary": "Ветеринарна медицина",
+      "translational_medicine": "Трансляційна медицина"
+    },
+    "subjects": {
+      "biology": "Біологія",
+      "chemistry": "Хімія",
+      "physics": "Фізика та медична біофізика",
+      "english": "Англійська мова"
+    }
+  },
+  "natural_sciences": {
+    "interests": {
+      "biotechnology": "Біотехнології та біоінженерія",
+      "applied_chemistry": "Хімія та матеріалознавство",
+      "applied_physics": "Прикладна фізика та оптика",
+      "ecology_env": "Екологія та охорона довкілля"
+    },
+    "subjects": {
+      "biology": "Біологія",
+      "chemistry": "Хімія",
+      "math": "Математика",
+      "physics": "Фізика",
+      "english": "Англійська мова"
+    }
+  },
+  "humanities_social": {
+    "interests": {
+      "intl_relations": "Міжнародні відносини та дипломатія",
+      "psychology": "Психологія та когнітивні науки",
+      "journalism_media": "Журналістика, медіа та PR",
+      "languages_translation": "Філологія, лінгвістика та синхронний переклад",
+      "sociology_polsci": "Соціологія та політологія"
+    },
+    "subjects": {
+      "foreign_lang": "Іноземна мова (Англійська)",
+      "history": "Історія",
+      "native_lang": "Українська / Рідна мова",
+      "social_sciences": "Правознавство та суспільствознавство"
+    }
+  },
+  "law_governance": {
+    "interests": {
+      "european_intl_law": "Європейське та міжнародне право",
+      "corporate_law": "Корпоративне та комерційне право",
+      "public_policy": "Державне управління та публічна політика"
+    },
+    "subjects": {
+      "history": "Історія",
+      "foreign_lang": "Іноземна мова (Англійська)",
+      "native_lang": "Українська / Рідна мова та правознавство"
+    }
+  },
+  "arts_design": {
+    "interests": {
+      "graphic_visual": "Графічний дизайн та брендинг",
+      "product_uiux": "Product Design & UI/UX",
+      "game_art": "Концепт-арт та Game Art",
+      "interior_design": "Дизайн інтер’єру та середовища"
+    },
+    "subjects": {
+      "portfolio_art": "Творчий доробок / Рисунок / Портфоліо",
+      "art_history": "Історія мистецтв",
+      "math": "Математика (Просторове мислення)",
+      "foreign_lang": "Англійська мова"
+    }
+  },
+  "architecture": {
+    "interests": {
+      "building_arch": "Архітектурне проектування будівель",
+      "urban_planning": "Урбаністика, Smart Cities та генпланування",
+      "landscape_arch": "Ландшафтна архітектура",
+      "sustainable_arch": "Екологічна та енергоефективна архітектура"
+    },
+    "subjects": {
+      "math": "Математика (Геометрія / Алгебра)",
+      "drawing_portfolio": "Академічний рисунок / Креслення",
+      "physics": "Фізика (Статика та матеріали)",
+      "foreign_lang": "Англійська мова"
+    }
+  }
+}

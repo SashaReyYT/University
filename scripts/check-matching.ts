@@ -14,6 +14,9 @@ const fit = (changes: Partial<Criteria>, answers: Partial<Preferences> = {}) =>
   matchProgramme({ ...student, ...answers }, { ...programme, ...changes })!
 
 assert.equal(fit({}).score, 87)
+assert.equal(fit({ country: 'FI' }, { targetCountries: ['PL', 'FI'] }).breakdown.country, 15)
+assert.equal(fit({ language: 'pl' }, { languages: { en: 'B1', pl: 'C1' } }).breakdown.language, 25)
+assert.equal(fit({}, { gradingScale: 'scale_100', schoolGpa: 90 }).breakdown.academics, 0)
 assert.equal(fit({}).unassessed, 0)
 assert.equal(fit({ monthlyLivingEur: null }).unassessed, 15)
 assert.equal(fit({ minGpa: null, exam: 'sat_act_accepted', level: null, monthlyLivingEur: null }).unassessed, 70)

@@ -19,14 +19,14 @@ export function published(rules = currentRequirements()) {
   return { ...verified, university: verified, requirements: { some: rules } }
 }
 
-export async function filterOptions() {
+export async function filterOptions(questionnaire = false) {
   const db = getDatabase()
   const programs = { some: published() }
   const options = { select: { code: true, name: true }, orderBy: { name: 'asc' } } as const
   const [countries, fields, languages] = await Promise.all([
-    db.country.findMany({ ...options, where: { universities: { some: { programs } } } }),
-    db.field.findMany({ ...options, where: { programs } }),
-    db.language.findMany({ ...options, where: { programs } }),
+    db.country.findMany({ ...options, where: questionnaire ? {} : { universities: { some: { programs } } } }),
+    db.field.findMany({ ...options, where: questionnaire ? {} : { programs } }),
+    db.language.findMany({ ...options, where: questionnaire ? {} : { programs } }),
   ])
   return { countries, fields, languages }
 }
@@ -81,6 +81,8 @@ export async function listProgrammes(
     SELECT 1 FROM "Favourite" f WHERE f."programId" = p.id AND f."ownerId" = ${filters.savedBy}::uuid
   )`)
   if (student) conditions.push(Prisma.sql`p."fieldOfStudy" = ${student.field}`)
+  if (student?.degreeLevel) conditions.push(Prisma.sql`p."degreeLevel" = ${student.degreeLevel}`)
+  if (student?.subInterests?.length) conditions.push(Prisma.sql`p."subField" IN (${Prisma.join(student.subInterests)})`)
   if (language) conditions.push(Prisma.sql`p."languageCode" = ${language}`)
   if (query) {
     const pattern = '%' + query.replace(/[\\%_]/g, '\\$&') + '%'

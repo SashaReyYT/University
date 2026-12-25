@@ -48,7 +48,7 @@ npm run import -- ../imports --apply
 | Файл | Обов’язкові | Необов’язкові |
 |---|---|---|
 | universities.csv | id, name, countryCode, country, city, website | nativeName, dormCostEurPerMonth, avgLivingCostEurPerMonth |
-| programs.csv | id, universityId, title, officialProgrammeUrl, fieldOfStudy, fieldName, languageCode, language | titleUk, nativeTitle, degreeLevel, studyMode, durationMonths |
+| programs.csv | id, universityId, title, officialProgrammeUrl, fieldOfStudy, fieldName, languageCode, language | titleUk, nativeTitle, degreeLevel, studyMode, durationMonths, subField |
 | requirements.csv | programId, academicYear, applicantCategory | tuitionPerYear, currency, feeConditions, applicationOpens, applicationDeadline, minLanguageLevel, admissionsExamType, minGpaRequired, gradingScale, minNmtScore, notes |
 
 Стабільні ключі — id або трійка programId, academicYear, applicantCategory.
@@ -148,10 +148,16 @@ GET /api/me з Bearer-токеном перевіряє користувача �
 
 ## Анкета
 
-Відкрийте /questionnaire з головної. Перевірте порожній НМТ, оцінку
-1–12 та НМТ 100–200, рух назад і перезавантаження вкладки. Для вибору
-напряму потрібні опубліковані програми. Бюджети в євро можуть дорівнювати
-нулю. Чернетка зберігається в sessionStorage вкладки й очищається при виході.
+Сім кроків на /questionnaire використовують довідники БД через
+GET /api/catalog-options?questionnaire. Вибір країни впливає на пріоритет.
+Ступінь, напрям і вибрані спеціалізації обмежують результати. Для всього
+напряму залиште спеціалізації порожніми. Коди subField та назви профільних
+предметів є в src/interests.json. Оцінки предметів і SAT зберігаються
+для перегляду. Формула не перераховує їх у шкільний бал.
+
+Перевірте кілька країн і мов, повернення на крок назад, зміну шкали,
+порожній НМТ, нульовий бюджет і редагування профілю після повторного входу.
+Чернетка у sessionStorage очищається при виході.
 
 ## Формула відповідності
 
