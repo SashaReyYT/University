@@ -4,7 +4,7 @@ import { useOptions } from './useOptions'
 type Props = { filters: URLSearchParams, onChange: (next: URLSearchParams) => void, fixedField?: string }
 
 export function CatalogFilters({ filters, onChange, fixedField }: Props) {
-  const { options, error, retry } = useOptions()
+  const { options, error, retry } = useOptions(fixedField ? 'bachelor' : '')
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 841px)').matches)
 
   useEffect(() => {

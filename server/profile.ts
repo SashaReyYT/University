@@ -1,5 +1,5 @@
 import { getDatabase } from './db.js'
-import type { Preferences } from '../src/preferences.js'
+import { stages, type Preferences } from '../src/preferences.js'
 
 export function clearProfile(ownerId: string) {
   return getDatabase().studentProfile.deleteMany({ where: { ownerId } })
@@ -8,7 +8,8 @@ export function clearProfile(ownerId: string) {
 export async function saveProfile(ownerId: string, answers: Preferences) {
   const { country, field, language, level, languages, targetCountries, ...values } = answers
   const data = {
-    ...values, gradingScale: values.gradingScale ?? 'ua_12', fieldOfStudy: field,
+    ...values, gradingScale: 'ua_12', degreeLevel: 'bachelor', fieldOfStudy: field,
+    subjectGrades: values.subjectGrades ?? {}, satStatus: null, satScore: null,
     languages: Object.entries(languages ?? { [language]: level }).map(([language, level]) => ({ language, level })),
     targetCountries: targetCountries ?? (country ? [country] : []),
   }
@@ -17,9 +18,11 @@ export async function saveProfile(ownerId: string, answers: Preferences) {
   })
 }
 
-export async function loadProfile(ownerId: string): Promise<Preferences | null> {
+export async function loadProfile(ownerId: string): Promise<Preferences | 'outdated' | null> {
   const row = await getDatabase().studentProfile.findUnique({ where: { ownerId } })
   if (!row) return null
+  if (!Object.hasOwn(stages, row.educationStage ?? '') || row.gradingScale !== 'ua_12' ||
+      (row.degreeLevel && row.degreeLevel !== 'bachelor')) return 'outdated'
   const skills = row.languages as { language: string, level: Preferences['level'] }[]
   return {
     educationStage: row.educationStage as Preferences['educationStage'],
@@ -28,9 +31,7 @@ export async function loadProfile(ownerId: string): Promise<Preferences | null> 
     maxTuitionEur: row.maxTuitionEur!.toNumber(),
     monthlyLivingBudgetEur: row.monthlyLivingBudgetEur!.toNumber(),
     ...skills[0], languages: Object.fromEntries(skills.map(s => [s.language, s.level])),
-    targetCountries: row.targetCountries as string[], degreeLevel: (row.degreeLevel ?? 'bachelor') as Preferences['degreeLevel'],
+    targetCountries: row.targetCountries as string[],
     subInterests: (row.subInterests ?? []) as string[], subjectGrades: (row.subjectGrades ?? {}) as Record<string, number>,
-    gradingScale: (row.gradingScale ?? 'ua_12') as Preferences['gradingScale'],
-    satStatus: (row.satStatus ?? 'not_taken') as Preferences['satStatus'], satScore: row.satScore,
   }
 }

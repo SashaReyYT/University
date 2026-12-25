@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { degrees, draftKey, levels, sat, scales, stages, type Preferences } from './preferences'
+import { draftKey, levels, stages, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
 import { Catalog } from './Catalog'
@@ -8,9 +8,9 @@ import { AnswerSummary } from './Profile'
 import topics from './interests.json'
 import './questionnaire.css'
 
-const steps = ['Клас і статус', 'Ступінь', 'Країни', 'Мови', 'Напрям', 'Оцінки', 'Бюджет']
+const steps = ['Клас', 'Країни', 'Мови', 'Напрям', 'Оцінки', 'Бюджет']
 const questions = [
-  'У якому ти класі або який маєш статус?', 'Який ступінь плануєш здобути?', 'Де хочеш навчатися?',
+  'У якому ти класі?', 'Де хочеш навчатися?',
   'Якими мовами володієш?', 'Яка спеціальність тебе цікавить?', 'Які в тебе оцінки?',
   'Який бюджет тобі підходить?', 'Перевір відповіді',
 ]
@@ -22,14 +22,14 @@ function restore(): Draft {
     const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')
     if (Number.isInteger(saved?.step) && saved.step >= 0 && saved.step <= steps.length && saved.answers) return saved
   } catch { /* Сховище може бути недоступним. */ }
-  return { step: 0, answers: { gradingScale: 'ua_12', satStatus: 'not_taken' } }
+  return { step: 0, answers: {} }
 }
 
 export function Questionnaire() {
   const navigate = useNavigate()
   const editing = useLocation().state?.editProfile === true
-  const { options, error, retry } = useOptions(true)
-  const { options: available } = useOptions()
+  const { options, error, retry } = useOptions('questionnaire')
+  const { options: available } = useOptions('bachelor')
   const [{ step, answers: a }, setDraft] = useState(restore)
   const [student, setStudent] = useState<Preferences>()
   const [previous, setPrevious] = useState<Preferences>()
@@ -40,7 +40,6 @@ export function Questionnaire() {
   const interests = a.subInterests ?? []
   const languages = a.languages ?? {}
   const topic = topics[a.field as keyof typeof topics]
-  const [, min, max] = scales[a.gradingScale ?? 'ua_12']
   const update = (change: Partial<Preferences>) => setDraft({ step, answers: { ...a, ...change } })
   const move = (step: number) => setDraft({ step, answers: a })
 
@@ -61,16 +60,10 @@ export function Questionnaire() {
     window.scrollTo(0, 0)
   }
 
-  function choices(key: 'educationStage' | 'degreeLevel' | 'satStatus', labels: Record<string, string>) {
-    return <div className="choices">{Object.entries(labels).map(([id, label]) =>
-      <label key={id}><input type="radio" required name={key} checked={a[key] === id}
-        onChange={() => update(key === 'satStatus' ? { satStatus: id as Preferences['satStatus'], satScore: null } : { [key]: id })} />{label}</label>)}</div>
-  }
-
   function number(key: string, label: string, low: number, high: number, optional = false, subject = false) {
     const value = subject ? a.subjectGrades?.[key] : a[key as keyof Preferences]
     return <label>{label}<input className="field" type="number" name={key} value={String(value ?? '')}
-      required={!optional} min={low} max={high} step={key === 'satScore' || key === 'nmtScore' ? 1 : 0.01}
+      required={!optional} min={low} max={high} step={key === 'nmtScore' ? 1 : 0.01}
       onChange={e => {
         const n = e.target.value === '' ? undefined : e.target.valueAsNumber
         if (!subject) return update({ [key]: n })
@@ -79,6 +72,21 @@ export function Questionnaire() {
         else subjectGrades[key] = n
         update({ subjectGrades })
       }} /></label>
+  }
+
+  function budget(key: 'maxTuitionEur' | 'monthlyLivingBudgetEur', title: string, limits: number[], amounts: number[]) {
+    const value = a[key]
+    const [middle, high] = limits
+    const ranges = [`менше ${middle} €`, `від ${middle} €`, `від ${high} €`]
+    return <fieldset>
+      <legend>{title}</legend>
+      <div className="choices">{['Мінімальний', 'Середній', 'Високий'].map((name, i) =>
+        <button type="button" key={name} onClick={() => update({ [key]: amounts[i] })}
+          aria-pressed={value != null && i === Number(value >= middle) + Number(value >= high)}>
+          {name}<span>{ranges[i]}</span>
+        </button>)}</div>
+      {number(key, 'Власна сума, €', 0, 9999999999.99)}
+    </fieldset>
   }
 
   if (student) return <Catalog student={student} onEdit={() => {
@@ -100,22 +108,23 @@ export function Questionnaire() {
         <form onSubmit={submit}>
           <div className="progress">{summary ? 'Анкету заповнено' : `Крок ${step + 1} із ${steps.length}`}</div>
           <h2 ref={heading} tabIndex={-1}>{questions[step]}</h2>
-          {step === 0 && choices('educationStage', stages)}
-          {step === 1 && <>
-            {choices('degreeLevel', degrees)}
-            {a.degreeLevel === 'master' && <p>Для вступу потрібен диплом бакалавра або еквівалент.</p>}
+          {step === 0 && <>
+            <p>Для школярів з України, які планують вступати на бакалаврат після 11 класу.</p>
+            <div className="choices">{Object.entries(stages).map(([id, label]) =>
+              <label key={id}><input type="radio" required name="educationStage" checked={a.educationStage === id}
+                onChange={() => update({ educationStage: id as Preferences['educationStage'] })} />{label}</label>)}</div>
           </>}
-          {step === 2 && <>
+          {step === 1 && <>
             <p>Обери кілька країн або залиш усі. Вони матимуть пріоритет у підборі.</p>
-            {available && <p>Перевірені програми є тут — {available.countries.map(c => c.name).join(', ') || 'ще немає даних'}.</p>}
+            {available && <p>Країни з перевіреними програмами бакалаврату — {available.countries.map(c => c.name).join(', ') || 'ще немає даних'}.</p>}
             <div className="choices">
               <label><input type="checkbox" checked={!countries.length} onChange={() => update({ targetCountries: [] })} />Усі країни</label>
               {options.countries.map(({ code, name }) => <label key={code}>
                 <input type="checkbox" checked={countries.includes(code)} onChange={() => update({ targetCountries: toggle(countries, code) })} />{name}</label>)}
             </div>
           </>}
-          {step === 3 && <>
-            <p>Вибери рівень хоча б однієї мови за шкалою CEFR. За потреби додай інші мови.</p>
+          {step === 2 && <>
+            <p>Вибери рівень хоча б однієї мови. A1–A2 — початковий, B1–B2 — самостійне володіння, C1–C2 — вільне.</p>
             {options.languages.filter(l => shown.has(l.code)).map(({ code, name }) => <label key={code}>{name}
               <select className="field" name={code} value={languages[code] ?? ''} onChange={e => {
                 const next = { ...languages }
@@ -131,7 +140,7 @@ export function Questionnaire() {
               {options.languages.filter(l => !shown.has(l.code)).map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
             </select></label>
           </>}
-          {step === 4 && <>
+          {step === 3 && <>
             <label>Напрям навчання<select className="field" name="field" required value={a.field ?? ''}
               onChange={e => update({ field: e.target.value, subInterests: [], subjectGrades: {} })}>
               <option value="">Обери напрям</option>
@@ -143,22 +152,20 @@ export function Questionnaire() {
                 <input type="checkbox" checked={interests.includes(id)} onChange={() => update({ subInterests: toggle(interests, id) })} />{name}</label>)}</div>
             </fieldset>}
           </>}
-          {step === 5 && <>
-            <label>Шкала оцінювання<select name="gradingScale" className="field" value={a.gradingScale}
-              onChange={e => update({ gradingScale: e.target.value as Preferences['gradingScale'], schoolGpa: undefined, subjectGrades: {} })}>
-              {Object.entries(scales).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}
-            </select></label>
-            <div className="pair">{number('schoolGpa', 'Середній бал', min, max)}{number('nmtScore', 'НМТ (за наявності)', 100, 200, true)}</div>
-            <p>Оцінки з предметів і SAT можна зберегти для порівняння з умовами вступу. Вони не впливають на відсоток.</p>
+          {step === 4 && <>
+            <p>Вкажи оцінки за 12-бальною шкалою. НМТ можна пропустити.</p>
+            <div className="pair">{number('schoolGpa', 'Середній бал', 1, 12)}{number('nmtScore', 'НМТ (за наявності)', 100, 200, true)}</div>
+            <p>Профільні предмети за бажанням. Ці оцінки не змінюють відсоток збігу.</p>
             <div className="pair">{Object.entries(topic?.subjects ?? {}).map(([id, name]) =>
-              <div key={id}>{number(id, name, min, max, true, true)}</div>)}</div>
-            <fieldset><legend>Чи складаєш SAT?</legend>{choices('satStatus', sat)}</fieldset>
-            {a.satStatus !== 'not_taken' && number('satScore', a.satStatus === 'has_score' ? 'Результат SAT' : 'Цільовий бал SAT', 400, 1600)}
+              <div key={id}>{number(id, name, 1, 12, true, true)}</div>)}</div>
           </>}
-          {step === 6 && <div className="pair">
-            {number('maxTuitionEur', 'Навчання на рік, €', 0, 9999999999.99)}
-            {number('monthlyLivingBudgetEur', 'Проживання на місяць, €', 0, 9999999999.99)}
-          </div>}
+          {step === 5 && <>
+            <p>Обери орієнтир або впиши власні суми. Межі умовні, це не ціни університетів.</p>
+            {budget('maxTuitionEur', 'Навчання на рік', [5000, 12000], [4000, 8000, 15000])}
+            {budget('monthlyLivingBudgetEur', 'Проживання на місяць', [500, 900], [400, 700, 1100])}
+            {a.maxTuitionEur != null && a.monthlyLivingBudgetEur != null &&
+              <p role="status">Разом на рік — {(a.maxTuitionEur + 12 * a.monthlyLivingBudgetEur).toLocaleString('uk-UA')} €</p>}
+          </>}
           {summary && <AnswerSummary student={a as Preferences} options={options} />}
           <div className="wizard-actions">
             {step > 0 && <button type="button" onClick={() => move(step - 1)}>Назад</button>}
@@ -167,8 +174,8 @@ export function Questionnaire() {
               setStudent(previous)
               setPrevious(undefined)
             }}>Скасувати</button> : step === 0 && <button type="button" onClick={() => navigate(editing ? '/profile' : '/')}>Скасувати</button>}
-            <button className="button primary" disabled={step === 3 && !Object.keys(languages).length}>
-              {summary ? 'Показати результати' : step === 6 ? 'Перевірити відповіді' : 'Далі'}
+            <button className="button primary" disabled={step === 2 && !Object.keys(languages).length}>
+              {summary ? 'Показати результати' : step === 5 ? 'Перевірити відповіді' : 'Далі'}
             </button>
           </div>
         </form>

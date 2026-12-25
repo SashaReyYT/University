@@ -19,9 +19,9 @@ export function published(rules = currentRequirements()) {
   return { ...verified, university: verified, requirements: { some: rules } }
 }
 
-export async function filterOptions(questionnaire = false) {
+export async function filterOptions(questionnaire = false, bachelor = false) {
   const db = getDatabase()
-  const programs = { some: published() }
+  const programs = { some: { ...published(), degreeLevel: bachelor ? 'bachelor' : undefined } }
   const options = { select: { code: true, name: true }, orderBy: { name: 'asc' } } as const
   const [countries, fields, languages] = await Promise.all([
     db.country.findMany({ ...options, where: questionnaire ? {} : { universities: { some: { programs } } } }),
@@ -80,8 +80,7 @@ export async function listProgrammes(
   if (filters.savedBy) conditions.push(Prisma.sql`EXISTS (
     SELECT 1 FROM "Favourite" f WHERE f."programId" = p.id AND f."ownerId" = ${filters.savedBy}::uuid
   )`)
-  if (student) conditions.push(Prisma.sql`p."fieldOfStudy" = ${student.field}`)
-  if (student?.degreeLevel) conditions.push(Prisma.sql`p."degreeLevel" = ${student.degreeLevel}`)
+  if (student) conditions.push(Prisma.sql`p."fieldOfStudy" = ${student.field} AND p."degreeLevel" = 'bachelor'`)
   if (student?.subInterests?.length) conditions.push(Prisma.sql`p."subField" IN (${Prisma.join(student.subInterests)})`)
   if (language) conditions.push(Prisma.sql`p."languageCode" = ${language}`)
   if (query) {
@@ -169,8 +168,10 @@ export async function getProgramme(id: string) {
     where: { id, ...published(rules) },
     select: {
       title: true, titleUk: true, studyMode: true, degreeLevel: true, durationMonths: true, sources,
+      field: { select: { name: true } },
       language: { select: { name: true } },
       university: { select: {
+        website: true,
         name: true, city: true, country: { select: { name: true } }, avgLivingCostEurPerMonth: true,
         dormitoryAvailable: true, dormCostEurPerMonth: true, sources,
       } },
@@ -179,7 +180,7 @@ export async function getProgramme(id: string) {
         orderBy: [{ academicYear: 'desc' }, { applicantCategory: 'asc' }],
         select: {
           academicYear: true, applicantCategory: true, tuitionPerYear: true, currency: true,
-          feeConditions: true, freeIfStudiedInLocalLanguage: true, applicationDeadline: true,
+          feeConditions: true, freeIfStudiedInLocalLanguage: true, applicationOpens: true, applicationDeadline: true,
           admissionsExamType: true, requiresNMT: true, minNmtScore: true, minGpaRequired: true,
           gradingScale: true, acceptsSat: true, minSatScore: true, minLanguageLevel: true,
           language: { select: { name: true } }, notes: true, sources,
@@ -193,16 +194,17 @@ export async function getProgramme(id: string) {
   const { university } = record
   return {
     title: record.titleUk ?? record.title, studyMode: record.studyMode,
-    degree: record.degreeLevel, months: record.durationMonths,
+    degree: record.degreeLevel, months: record.durationMonths, field: record.field?.name,
     language: record.language?.name, sources: links(record.sources),
     university: {
-      name: university.name, dormitory: university.dormitoryAvailable,
+      name: university.name, website: university.website, dormitory: university.dormitoryAvailable,
       city: university.city, country: university.country.name, living: university.avgLivingCostEurPerMonth?.toNumber(),
       monthlyCost: university.dormCostEurPerMonth?.toNumber(), sources: links(university.sources),
     },
     requirements: record.requirements.map(rule => ({
       ...rule, language: rule.language?.name, sources: links(rule.sources),
       tuitionPerYear: rule.tuitionPerYear?.toNumber(), minGpaRequired: rule.minGpaRequired?.toNumber(),
+      applicationOpens: rule.applicationOpens?.toISOString(),
       applicationDeadline: rule.applicationDeadline?.toISOString(),
     })),
   }

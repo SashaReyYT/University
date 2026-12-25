@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { privateRequest, useUser } from './session'
-import { degrees, draftKey, sat, scales, stages, type Preferences } from './preferences'
+import { draftKey, stages, type Preferences } from './preferences'
 import topics from './interests.json'
 import type { FilterOptions } from '../server/programmes'
 import { useOptions } from './useOptions'
@@ -39,19 +39,21 @@ export function Profile() {
 
 function SavedAnswers({ owner }: { owner: string }) {
   const navigate = useNavigate()
-  const [student, setStudent] = useState<Preferences | null>()
+  const [student, setStudent] = useState<Preferences | 'outdated' | null>()
   const [error, setError] = useState(false)
-  const { options } = useOptions(true)
+  const { options } = useOptions('questionnaire')
   useEffect(() => {
-    privateRequest<Preferences | null>(owner, 'profile').then(setStudent).catch(() => setError(true))
+    privateRequest<Preferences | 'outdated' | null>(owner, 'profile').then(setStudent).catch(() => setError(true))
   }, [owner])
 
   if (error) return <p role="alert">Не вдалося завантажити анкету.</p>
   if (student === undefined) return <p>Завантажуємо…</p>
   if (!student) return <><p>Збереженої анкети ще немає.</p><Link to="/questionnaire">Пройти підбір</Link></>
   function edit() {
-    if (!student) return
-    sessionStorage.setItem(draftKey, JSON.stringify({ step: 0, answers: student }))
+    if (!student || student === 'outdated') return
+    const subjects = topics[student.field as keyof typeof topics]?.subjects ?? {}
+    const subjectGrades = Object.fromEntries(Object.entries(student.subjectGrades ?? {}).filter(([k]) => Object.hasOwn(subjects, k)))
+    sessionStorage.setItem(draftKey, JSON.stringify({ step: 0, answers: { ...student, subjectGrades } }))
     navigate('/questionnaire', { state: { editProfile: true } })
   }
 
@@ -65,6 +67,11 @@ function SavedAnswers({ owner }: { owner: string }) {
       setError(true)
     }
   }
+  if (student === 'outdated') return <>
+    <p>Попередня анкета має іншу шкалу, клас або ступінь. Пройди нову анкету, щоб отримати підбір для школярів.</p>
+    <Link to="/questionnaire">Пройти підбір</Link>
+    <button type="button" onClick={clear}>Очистити анкету</button>
+  </>
   return <>
     <AnswerSummary student={student} options={options} />
     <div className="profile-actions">
@@ -79,13 +86,12 @@ export function AnswerSummary({ student: a, options }: { student: Preferences, o
   const names = (items: Record<string, string>, ids: string[]) => ids.map(id => items[id] ?? id).join(', ')
   const label = (key: keyof FilterOptions, code: string) => options?.[key].find(o => o.code === code)?.name ?? code
   return <>
-    <p>{stages[a.educationStage]} · {degrees[a.degreeLevel ?? 'bachelor']}</p>
+    <p>{stages[a.educationStage]}</p>
     <p>{a.targetCountries?.map(c => label('countries', c)).join(', ') || 'Усі країни'}</p>
     <p>{Object.entries(a.languages ?? {}).map(([code, level]) => label('languages', code) + ' ' + level).join(', ')}</p>
     <p>{label('fields', a.field)} · {names(topic?.interests ?? {}, a.subInterests ?? []) || 'Усі спеціальності'}</p>
-    <p>Середній бал {a.schoolGpa} ({scales[a.gradingScale ?? 'ua_12'][0]}) · НМТ {a.nmtScore ?? 'не вказано'}</p>
-    {Object.entries(a.subjectGrades ?? {}).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
-    <p>SAT · {sat[a.satStatus ?? 'not_taken']} {a.satScore}</p>
+    <p>Середній бал {a.schoolGpa} з 12 · НМТ {a.nmtScore ?? 'не вказано'}</p>
+    {Object.entries(a.subjectGrades ?? {}).filter(([key]) => Object.hasOwn(topic?.subjects ?? {}, key)).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
     <p>Навчання до {a.maxTuitionEur} € на рік. Проживання до {a.monthlyLivingBudgetEur} € на місяць.</p>
   </>
 }
