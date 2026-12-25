@@ -16,6 +16,10 @@ export function languageRequirement(rule: Rule) {
   return 'Уточни рівень у приймальній комісії'
 }
 export const exams: Record<string, string> = {
+  interview: 'Співбесіда', portfolio_and_interview: 'Портфоліо та співбесіда',
+  creative_interview: 'Творчі завдання та співбесіда', english_oral: 'Тест з англійської та усний іспит',
+  math_written_oral: 'Письмовий та усний іспит з математики', math_physics: 'Математика й фізика',
+  math_chem: 'Математика й хімія', bio_chem: 'Біологія й хімія',
   math_english: 'Математика й англійська мова',
   academic_selection: 'Конкурс документів та мотиваційного листа',
   reference_interview: 'Академічна рекомендація та співбесіда',

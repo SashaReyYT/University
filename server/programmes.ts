@@ -23,12 +23,13 @@ export async function filterOptions(questionnaire = false, bachelor = false) {
   const db = getDatabase()
   const programs = { some: { ...published(), degreeLevel: bachelor ? 'bachelor' : undefined } }
   const options = { select: { code: true, name: true }, orderBy: { name: 'asc' } } as const
-  const [countries, fields, languages] = await Promise.all([
+  const [countries, fields, languages, specialties] = await Promise.all([
     db.country.findMany({ ...options, where: questionnaire ? {} : { universities: { some: { programs } } } }),
-    db.field.findMany({ ...options, where: questionnaire ? {} : { programs } }),
+    db.field.findMany({ ...options, where: questionnaire || bachelor ? {} : { programs } }),
     db.language.findMany({ ...options, where: questionnaire ? {} : { programs } }),
+    bachelor ? db.program.groupBy({ by: ['fieldOfStudy', 'subField'], where: programs.some, _count: true }) : [],
   ])
-  return { countries, fields, languages }
+  return { countries, fields, languages, specialties }
 }
 
 type Filters = { countries: string[], field: string, language: string, maxFee: number | null, savedBy?: string }
@@ -43,6 +44,7 @@ type Row = {
   currency: string | null
   year: number | null
   field: string | null
+  subField: string | null
   country: string
   languageCode: string | null
   level: string | null
@@ -81,7 +83,6 @@ export async function listProgrammes(
     SELECT 1 FROM "Favourite" f WHERE f."programId" = p.id AND f."ownerId" = ${filters.savedBy}::uuid
   )`)
   if (student) conditions.push(Prisma.sql`p."fieldOfStudy" = ${student.field} AND p."degreeLevel" = 'bachelor'`)
-  if (student?.subInterests?.length) conditions.push(Prisma.sql`p."subField" IN (${Prisma.join(student.subInterests)})`)
   if (language) conditions.push(Prisma.sql`p."languageCode" = ${language}`)
   if (query) {
     const pattern = '%' + query.replace(/[\\%_]/g, '\\$&') + '%'
@@ -112,7 +113,7 @@ export async function listProgrammes(
     )
     SELECT p.id, coalesce(p."titleUk", p.title) AS title, p."durationMonths",
       l.name AS language, u.name, u.city, fee.amount, fee.currency, fee.year,
-      p."fieldOfStudy" AS field, u."countryCode" AS country,
+      p."fieldOfStudy" AS field, p."subField", u."countryCode" AS country,
       coalesce(r."languageCode", p."languageCode") AS "languageCode", r."minLanguageLevel" AS level,
       u."avgLivingCostEurPerMonth" AS living, r."minGpaRequired" AS "minGpa", r."gradingScale" AS scale,
       r."requiresNMT" AS "requiresNmt", r."minNmtScore" AS "minNmt", r."admissionsExamType" AS exam
@@ -131,7 +132,10 @@ export async function listProgrammes(
     rowsQuery,
     db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM (${catalog}) results`,
   ], { isolationLevel: 'RepeatableRead' })
-  const results = rows.map(row => {
+  const interests = student?.subInterests
+  const exact = interests?.length ? rows.filter(row => row.subField && interests.includes(row.subField)) : rows
+  const related = !exact.length && rows.length > 0
+  const results = (related ? rows : exact).map(row => {
     const { id, title, durationMonths, language, name, city, amount, currency, year } = row
     const fit = student ? matchProgramme(student, {
       field: row.field, country: row.country, language: row.languageCode, level: row.level,
@@ -150,7 +154,7 @@ export async function listProgrammes(
   if (sort === 'match') results.sort((a, b) => b.score! - a.score!)
   const total = counts?.[0].total ?? results.length
   const items = student ? results.slice(offset, offset + pageSize) : results
-  return { total, items, hasMore: offset + items.length < total }
+  return { total, items, related, hasMore: offset + items.length < total }
 }
 
 export type ProgrammePage = Awaited<ReturnType<typeof listProgrammes>>

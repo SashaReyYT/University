@@ -103,6 +103,7 @@ function Results({ params, filtered, student }: { params: string, filtered: bool
         {state === 'loading' ? 'Завантажуємо програми…' :
           result && `Показано ${result.items.length} із ${result.total}`}
       </p>
+      {result?.related && <p>За цими умовами немає точних збігів за спеціальністю. Нижче — інші програми обраного напряму.</p>}
       {result?.items.map(item => <ProgrammeCard key={item.id} programme={item} />)}
       {state === 'error' && (
         <div role="alert">
@@ -111,7 +112,7 @@ function Results({ params, filtered, student }: { params: string, filtered: bool
         </div>
       )}
       {state === 'ready' && result?.total === 0 && (
-        <p>{student && !filtered ? 'Для цієї спеціальності ще немає перевірених програм бакалаврату. Спробуй пошук за всім напрямом.'
+        <p>{student && !filtered ? 'За цим напрямом ще немає перевірених програм бакалаврату. Зміни напрям в анкеті.'
           : filtered ? 'Нічого не знайдено. Зміни пошук або фільтри.'
           : 'У каталозі ще немає опублікованих програм.'}</p>
       )}

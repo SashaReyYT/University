@@ -40,6 +40,10 @@ export function Questionnaire() {
   const interests = a.subInterests ?? []
   const languages = a.languages ?? {}
   const topic = topics[a.field as keyof typeof topics]
+  function count(field: string, interest?: string) {
+    return available?.specialties?.reduce((sum, p) =>
+      p.fieldOfStudy === field && (!interest || p.subField === interest) ? sum + p._count : sum, 0)
+  }
   const update = (change: Partial<Preferences>) => setDraft({ step, answers: { ...a, ...change } })
   const move = (step: number) => setDraft({ step, answers: a })
 
@@ -145,11 +149,13 @@ export function Questionnaire() {
               onChange={e => update({ field: e.target.value, subInterests: [], subjectGrades: {} })}>
               <option value="">Обери напрям</option>
               {options.fields.map(f => <option key={f.code} value={f.code}>{f.name}
-                {available && !available.fields.some(x => x.code === f.code) && ' (поки без програм)'}</option>)}
+                {available?.specialties && ` (${count(f.code)})`}</option>)}
             </select></label>
             {topic && <fieldset><legend>Що саме цікавить? Залиш порожнім для всього напряму.</legend>
               <div className="choices">{Object.entries(topic.interests).map(([id, name]) => <label key={id}>
-                <input type="checkbox" checked={interests.includes(id)} onChange={() => update({ subInterests: toggle(interests, id) })} />{name}</label>)}</div>
+                <input type="checkbox" checked={interests.includes(id)} onChange={() => update({ subInterests: toggle(interests, id) })} />
+                {name}{available?.specialties && ` (${count(a.field!, id)})`}</label>)}</div>
+              {available?.specialties && <p>У дужках — кількість програм бакалаврату. Якщо точних збігів немає, покажемо інші програми цього напряму.</p>}
             </fieldset>}
           </>}
           {step === 4 && <>

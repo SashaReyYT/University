@@ -51,7 +51,7 @@ export function CatalogFilters({ filters, onChange, fixedField }: Props) {
                   <select className="field" disabled={key === 'field' && !!fixedField}
                     value={key === 'field' && fixedField ? fixedField : filters.get(key) ?? ''}
                     onChange={event => update(key, event.target.value)}>
-                    <option value="">Усі</option>
+                    {!(key === 'field' && fixedField) && <option value="">Усі</option>}
                     {options[`${key}s`].map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
                   </select>
                 </label>
