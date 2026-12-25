@@ -9,17 +9,24 @@ const verified = {
   sources: { some: { status: 'VERIFIED', verifiedAt: { not: null } } },
 } as const
 
-export const published = { ...verified, university: verified }
+function currentRequirements() {
+  const today = new Date()
+  today.setUTCHours(0, 0, 0, 0)
+  return { ...verified, academicYear: { gte: today.getUTCFullYear() }, applicationDeadline: { gte: today } }
+}
+
+export function published(rules = currentRequirements()) {
+  return { ...verified, university: verified, requirements: { some: rules } }
+}
 
 export async function filterOptions() {
   const db = getDatabase()
+  const programs = { some: published() }
   const options = { select: { code: true, name: true }, orderBy: { name: 'asc' } } as const
   const [countries, fields, languages] = await Promise.all([
-    db.country.findMany({ ...options, where: { universities: { some: {
-      ...verified, programs: { some: verified },
-    } } } }),
-    db.field.findMany({ ...options, where: { programs: { some: published } } }),
-    db.language.findMany({ ...options, where: { programs: { some: published } } }),
+    db.country.findMany({ ...options, where: { universities: { some: { programs } } } }),
+    db.field.findMany({ ...options, where: { programs } }),
+    db.language.findMany({ ...options, where: { programs } }),
   ])
   return { countries, fields, languages }
 }
@@ -84,6 +91,7 @@ export async function listProgrammes(
   if (maxFee !== null) conditions.push(Prisma.sql`fee.currency = 'EUR' AND fee.amount <= ${maxFee}`)
 
   // Resolve one verified price before filtering, counting and pagination.
+  const rules = currentRequirements()
   const catalog = Prisma.sql`
     WITH evidence AS (
       SELECT "programId", "universityId", "requirementId" FROM "DataSource"
@@ -95,7 +103,8 @@ export async function listProgrammes(
           (max(r."feeConditions") IS NULL AND bool_or(r."freeIfStudiedInLocalLanguage") IS NOT TRUE))
           THEN min(r."tuitionPerYear") END AS amount, min(r.currency) AS currency
       FROM "Requirement" r
-      WHERE r.status = 'VERIFIED' AND r."academicYear" >= ${new Date().getUTCFullYear()}
+      WHERE r.status = 'VERIFIED' AND r."academicYear" >= ${rules.academicYear.gte}
+        AND r."applicationDeadline" >= ${rules.applicationDeadline.gte.toISOString().slice(0, 10)}::date
         AND EXISTS (SELECT 1 FROM evidence WHERE "requirementId" = r.id)
       GROUP BY r."programId", r."academicYear"
       ORDER BY r."programId", r."academicYear" DESC
@@ -108,7 +117,7 @@ export async function listProgrammes(
       r."requiresNMT" AS "requiresNmt", r."minNmtScore" AS "minNmt", r."admissionsExamType" AS exam
     FROM "Program" p JOIN "University" u ON u.id = p."universityId"
     LEFT JOIN "Language" l ON l.code = p."languageCode"
-    LEFT JOIN fees fee ON fee."programId" = p.id
+    JOIN fees fee ON fee."programId" = p.id
     LEFT JOIN "Requirement" r ON r.id = fee."ruleId"
     WHERE ${Prisma.join(conditions, ' AND ')}
   `
@@ -153,8 +162,9 @@ const sources = {
 } as const
 
 export async function getProgramme(id: string) {
+  const rules = currentRequirements()
   const record = await getDatabase().program.findFirst({
-    where: { id, ...verified, university: verified },
+    where: { id, ...published(rules) },
     select: {
       title: true, titleUk: true, studyMode: true, degreeLevel: true, durationMonths: true, sources,
       language: { select: { name: true } },
@@ -163,7 +173,7 @@ export async function getProgramme(id: string) {
         dormitoryAvailable: true, dormCostEurPerMonth: true, sources,
       } },
       requirements: {
-        where: { ...verified, academicYear: { gte: new Date().getUTCFullYear() } },
+        where: rules,
         orderBy: [{ academicYear: 'desc' }, { applicantCategory: 'asc' }],
         select: {
           academicYear: true, applicantCategory: true, tuitionPerYear: true, currency: true,

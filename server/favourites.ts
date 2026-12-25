@@ -13,7 +13,7 @@ export async function changeFavourite(ownerId: string, programId: string, save: 
   const db = getDatabase()
   const pair = { ownerId, programId }
   if (save) {
-    const exists = await db.program.findFirst({ where: { id: programId, ...published }, select: { id: true } })
+    const exists = await db.program.findFirst({ where: { id: programId, ...published() }, select: { id: true } })
     if (!exists) return false
     await db.favourite.createMany({ data: [pair], skipDuplicates: true })
   } else {
