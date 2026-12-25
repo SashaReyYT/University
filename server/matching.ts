@@ -73,5 +73,8 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   const country = student.country === null || student.country === programme.country ? points.country : 0
   if (!country) unmet('country', 'Програма в іншій країні.')
   const breakdown = { academics, tuition, living, language, country }
-  return { score: academics + tuition + living + language + country, breakdown, warnings }
+  const uncertain = new Set(warnings.filter(w => w.kind === 'unknown').map(w => w.criterion))
+  for (const w of warnings) if (w.kind === 'unmet') uncertain.delete(w.criterion)
+  const unassessed = [...uncertain].reduce((sum, key) => sum + points[key], 0)
+  return { score: academics + tuition + living + language + country, breakdown, warnings, unassessed }
 }

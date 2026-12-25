@@ -23,6 +23,9 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
           <div className="fit"><strong>{programme.score}%</strong> відповідність</div>
         )}
       </div>
+      {!!programme.fit?.unassessed && (
+        <p>Бракує даних для оцінки ще {programme.fit.unassessed} зі 100 балів. Причини — у деталях.</p>
+      )}
       <ul>
         <li>{language ?? 'Мову не вказано'}</li>
         <li>{fee ? `${fee.amount.toLocaleString('uk-UA')} ${fee.currency} / рік (набір ${fee.year})` : 'Вартість потрібно уточнити'}</li>

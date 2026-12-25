@@ -14,6 +14,10 @@ const fit = (changes: Partial<Criteria>, answers: Partial<Preferences> = {}) =>
   matchProgramme({ ...student, ...answers }, { ...programme, ...changes })!
 
 assert.equal(fit({}).score, 87)
+assert.equal(fit({}).unassessed, 0)
+assert.equal(fit({ monthlyLivingEur: null }).unassessed, 15)
+assert.equal(fit({ minGpa: null, exam: 'sat_act_accepted', level: null, monthlyLivingEur: null }).unassessed, 70)
+assert.equal(fit({ minGpa: 11, exam: 'sat_act_accepted' }).unassessed, 0)
 assert.deepEqual(fit({}).breakdown, { academics: 30, tuition: 15, living: 15, language: 12, country: 15 })
 assert.equal(fit({}).warnings[0].kind, 'unmet')
 assert.equal(fit({ field: 'law' }), null)
