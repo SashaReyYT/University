@@ -5,6 +5,16 @@ import type { ProgrammeInfo } from '../server/programmes'
 
 const date = new Intl.DateTimeFormat('uk-UA', { dateStyle: 'medium', timeZone: 'UTC' })
 const missing = 'Немає даних'
+export const degrees: Record<string, string> = { bachelor: 'Бакалаврат', master: 'Магістратура', prep_course: 'Підготовчий курс' }
+type Rule = ProgrammeInfo['requirements'][number]
+
+export function languageRequirement(rule: Rule) {
+  if (rule.minLanguageLevel) return [rule.language, rule.minLanguageLevel].filter(Boolean).join(' ')
+  const example = rule.notes?.match(/IELTS Academic (?:від )?\d\.\d(?:, [^().]*?\d\.\d)?/)?.[0]
+  if (example) return 'Один із варіантів — ' + example
+  if (rule.notes?.includes('окремий мовний тест не вимагається')) return 'Потрібна англійська. Окремий мовний тест не вимагається.'
+  return 'Уточни рівень у приймальній комісії'
+}
 export const exams: Record<string, string> = {
   math_english: 'Математика й англійська мова',
   academic_selection: 'Конкурс документів та мотиваційного листа',
@@ -26,7 +36,7 @@ function Sources({ items, label }: { items: ProgrammeInfo['sources'], label: str
   ))
 }
 
-function Conditions({ rule, living }: { rule: ProgrammeInfo['requirements'][number], living?: number }) {
+function Conditions({ rule, living }: { rule: Rule, living?: number }) {
   const total = annualCost(rule, living)
   const fee = rule.tuitionPerYear
   const exam = rule.admissionsExamType
@@ -35,7 +45,7 @@ function Conditions({ rule, living }: { rule: ProgrammeInfo['requirements'][numb
       <h3>Набір {rule.academicYear} · {rule.applicantCategory === 'ua' ? 'Вступники з України' : rule.applicantCategory}</h3>
       <dl>
         <dt>Мовні вимоги</dt>
-        <dd>{[rule.language, rule.minLanguageLevel].filter(Boolean).join(' ') || missing}</dd>
+        <dd>{languageRequirement(rule)}</dd>
         <dt>Вступні випробування</dt>
         <dd>{exam && Object.hasOwn(exams, exam) ? exams[exam] : exam ?? missing}</dd>
         {rule.minGpaRequired != null && <>
@@ -52,14 +62,18 @@ function Conditions({ rule, living }: { rule: ProgrammeInfo['requirements'][numb
         </>}
         <dt>Плата за рік</dt>
         <dd>{fee != null && rule.currency ? fee.toLocaleString('uk-UA') + ' ' + rule.currency : missing}</dd>
-        <dt>Кінцевий термін подання</dt>
-        <dd>{rule.applicationDeadline ? date.format(new Date(rule.applicationDeadline)) : missing}</dd>
+        <dt>Подання заяв</dt>
+        <dd>{rule.applicationOpens && date.format(new Date(rule.applicationOpens)) + ' – '}
+          {rule.applicationDeadline ? date.format(new Date(rule.applicationDeadline)) : missing}</dd>
         <dt>Витрати за рік</dt>
         <dd>{total == null ? missing : total.toLocaleString('uk-UA') + ' €'}</dd>
       </dl>
       {rule.freeIfStudiedInLocalLanguage && <p>Навчання місцевою мовою безкоштовне.</p>}
       {rule.feeConditions && <p>{rule.feeConditions}</p>}
-      {rule.notes && <p>{rule.notes}</p>}
+      {rule.notes && <>
+        <h4>Що підготувати</h4>
+        <ul>{rule.notes.split(/(?<=\.)\s+(?=[А-ЯІЇЄA-Z])/).map((line, i) => <li key={i}>{line}</li>)}</ul>
+      </>}
       <Sources items={rule.sources} label="Умови вступу" />
     </section>
   )
@@ -69,9 +83,12 @@ function Information({ info }: { info: ProgrammeInfo }) {
   const { university, studyMode } = info
   return (
     <>
-      <p>{university.name}</p>
+      <p><strong>{university.name}</strong> · {university.city}, {university.country}</p>
+      {info.degree === 'master' && <p>Для вступу потрібна попередня вища освіта.</p>}
       <Sources items={info.sources} label="Офіційне джерело програми" />
       <dl>
+        <dt>Програма</dt><dd>{info.degree && degrees[info.degree]}{info.months && ` · ${info.months} міс.`}</dd>
+        <dt>Напрям</dt><dd>{info.field ?? missing}</dd>
         <dt>Мова навчання</dt><dd>{info.language ?? missing}</dd>
         <dt>Форма навчання</dt>
         <dd>{studyMode && Object.hasOwn(modes, studyMode) ? modes[studyMode] : studyMode ?? missing}</dd>
@@ -81,9 +98,10 @@ function Information({ info }: { info: ProgrammeInfo }) {
           {university.dormitory && university.monthlyCost != null && ` · ${university.monthlyCost} € / місяць`}
         </dd>
       </dl>
-      <Sources items={university.sources} label="Джерело університету" />
-      <p>Проживання за місяць — {university.living == null ? missing : university.living.toLocaleString('uk-UA') + ' €'}.</p>
-      <p>{costFormula}</p>
+      {university.website && /^https?:\/\//.test(university.website) &&
+        <p><a href={university.website} target="_blank" rel="noopener noreferrer">Сайт університету</a></p>}
+      {university.living == null ? <p>Уточни ціну житла в університеті. Без неї річні витрати не розраховано.</p>
+        : <p>Проживання — {university.living.toLocaleString('uk-UA')} € на місяць. {costFormula}</p>}
       {!info.requirements.length && <p>Немає даних про актуальні умови вступу.</p>}
       {info.requirements.map(rule => (
         <Conditions key={rule.academicYear + ':' + rule.applicantCategory} rule={rule} living={university.living} />
@@ -94,7 +112,7 @@ function Information({ info }: { info: ProgrammeInfo }) {
 
 type Fit = NonNullable<ReturnType<typeof import('../server/matching').matchProgramme>>
 
-function Explanation({ fit }: { fit: Fit }) {
+function Explanation({ fit, rule }: { fit: Fit, rule?: Rule }) {
   const labels = { academics: 'Освіта й іспити', tuition: 'Навчання', living: 'Проживання', language: 'Мова', country: 'Країна' }
   const groups = {
     required: 'Невиконані вимоги',
@@ -103,10 +121,12 @@ function Explanation({ fit }: { fit: Fit }) {
   }
   return (
     <section className="explanation">
-      <h3>Відповідність критеріям · {fit.score}%</h3>
-      <dl>{Object.entries(labels).map(([key, label]) => (
-        <div key={key}><dt>{label}</dt><dd>{fit.breakdown[key as keyof typeof labels]}</dd></div>
-      ))}</dl>
+      <h3>Збіг за анкетою · {fit.score} зі 100 балів</h3>
+      {fit.unassessed > 0 && <p>Ще {fit.unassessed} балів не вдалося оцінити. Це не прогноз вступу.</p>}
+      {!!fit.strengths.length && <div className="positive">
+        <strong>Що тобі підходить</strong>
+        {fit.strengths.map(text => <p key={text}>{text}</p>)}
+      </div>}
       {Object.entries(groups).map(([key, label]) => {
         const warnings = fit.warnings.filter(w => {
           if (w.kind === 'unknown') return key === 'unknown'
@@ -114,9 +134,18 @@ function Explanation({ fit }: { fit: Fit }) {
         })
         return warnings.length > 0 && <div key={key} className={key}>
           <strong>{label}</strong>
-          {warnings.map(w => <p key={w.message}>{w.message.replace(/^Потрібно уточнити\. /, '')}</p>)}
+          {warnings.map(w => <p key={w.message}>
+            {w.message.replace(/^Потрібно уточнити\. /, '')}
+            {w.criterion === 'language' && rule && !rule.minLanguageLevel && <><br />{languageRequirement(rule)}</>}
+          </p>)}
         </div>
       })}
+      <details>
+        <summary>Як нараховано бали</summary>
+        <dl>{Object.entries(labels).map(([key, label]) => (
+          <div key={key}><dt>{label}</dt><dd>{fit.breakdown[key as keyof typeof labels]}</dd></div>
+        ))}</dl>
+      </details>
     </section>
   )
 }
@@ -148,7 +177,7 @@ export function ProgrammeDetails({ id, title, fit, onClose }: Props) {
         <Bookmark id={id} />
         <button aria-label="Закрити" onClick={() => dialog.current?.close()}>×</button>
       </div>
-      {fit && <Explanation fit={fit} />}
+      {fit && <Explanation fit={fit} rule={info?.requirements.length === 1 ? info.requirements[0] : undefined} />}
       {error ? <p role="alert">Не вдалося завантажити інформацію про програму.</p>
         : info ? <Information info={info} /> : <p role="status">Завантажуємо деталі…</p>}
     </dialog>

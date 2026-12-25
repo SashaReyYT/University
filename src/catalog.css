@@ -152,6 +152,12 @@ html:has(.details[open]) { overflow: hidden; }
 .details a { color: #b6acff; }
 .details p { margin-top: 14px; }
 .details section { margin-top: 22px; border-top: 1px solid var(--border); }
+.details h4 { margin: 20px 0 8px; }
+.details ul { padding-left: 20px; line-height: 1.55; }
+.details li + li { margin-top: 8px; }
+.explanation .positive strong { color: #66dfbc; }
+.explanation summary { color: #b6acff; cursor: pointer; padding-block: 8px; }
+.explanation .preference strong { color: #ffd288; }
 .details dl {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { ProgrammeInfo } from '../server/programmes'
 import { useComparison, limit } from './Comparison'
-import { ProgrammeDetails, exams } from './ProgrammeDetails'
+import { ProgrammeDetails, degrees, exams, languageRequirement } from './ProgrammeDetails'
 import { Bookmark } from './Favourites'
 import { annualCost, costFormula } from './annualCost'
 import './compare.css'
 
-const degrees: Record<string, string> = { bachelor: 'Бакалавр', master: 'Магістр', prep_course: 'Підготовчий курс' }
 const money = (value: number, currency: string) =>
   value.toLocaleString('uk-UA') + ' ' + (currency === 'EUR' ? '€' : currency)
 
@@ -21,7 +20,7 @@ function criteria(info: ProgrammeInfo | null) {
     'Місто': location?.city && [location.city, location.country].join(', '),
     'Ступінь': degree && (Object.hasOwn(degrees, degree) ? degrees[degree] : degree),
     'Мова навчання': info?.language,
-    'Мовний рівень': rule?.minLanguageLevel,
+    'Мовні вимоги': rule && languageRequirement(rule),
     'Тривалість': info?.months && info.months + ' міс.',
     'Набір': rule?.academicYear,
     'Середній бал': rule?.minGpaRequired != null

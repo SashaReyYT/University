@@ -20,11 +20,11 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
           <p>{[university.name, university.city].filter(Boolean).join(' · ')}</p>
         </div>
         {programme.score != null && (
-          <div className="fit"><strong>{programme.score}%</strong> відповідність</div>
+          <div className="fit"><strong>{programme.score}%</strong> збіг</div>
         )}
       </div>
       {!!programme.fit?.unassessed && (
-        <p>Бракує даних для оцінки ще {programme.fit.unassessed} зі 100 балів. Причини — у деталях.</p>
+        <p>Не вдалося оцінити ще {programme.fit.unassessed} зі 100 балів. Переглянь вимоги в деталях.</p>
       )}
       <ul>
         <li>{language ?? 'Мову не вказано'}</li>
