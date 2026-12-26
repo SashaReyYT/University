@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useOptions } from './useOptions'
+import type { useOptions } from './useOptions'
 
-type Props = { filters: URLSearchParams, onChange: (next: URLSearchParams) => void, fixedField?: string }
+type Props = ReturnType<typeof useOptions> & { filters: URLSearchParams, onChange: (next: URLSearchParams) => void, fixedField?: string }
 
-export function CatalogFilters({ filters, onChange, fixedField }: Props) {
-  const { options, error, retry } = useOptions(fixedField ? 'bachelor' : '')
+export function CatalogFilters({ filters, onChange, fixedField, options, error, retry }: Props) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 841px)').matches)
 
   useEffect(() => {
@@ -16,7 +15,10 @@ export function CatalogFilters({ filters, onChange, fixedField }: Props) {
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(filters)
-    if (value) next.set(key, value)
+    if (key === 'country') {
+      if (next.has(key, value)) next.delete(key, value)
+      else next.append(key, value)
+    } else if (value) next.set(key, value)
     else next.delete(key)
     onChange(next)
   }
@@ -35,12 +37,7 @@ export function CatalogFilters({ filters, onChange, fixedField }: Props) {
                 <legend>Країна</legend>
                 {options.countries.map(({ code, name }) => (
                   <label key={code}>
-                    <input type="checkbox" checked={filters.has('country', code)} onChange={event => {
-                      const next = new URLSearchParams(filters)
-                      if (event.target.checked) next.append('country', code)
-                      else next.delete('country', code)
-                      onChange(next)
-                    }} />
+                    <input type="checkbox" checked={filters.has('country', code)} onChange={() => update('country', code)} />
                     {name}
                   </label>
                 ))}

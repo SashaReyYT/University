@@ -125,6 +125,17 @@ h1 {
   color: var(--muted);
 }
 
+.stats {
+  display: flex;
+  justify-content: space-between;
+  max-width: 390px;
+  margin: 30px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.stats div { display: flex; flex-direction: column-reverse; }
+.stats dd { margin: 0; font-size: 26px; font-weight: 650; color: #b6acff; }
+
 .hero img {
   width: 105%;
   height: auto;
@@ -195,6 +206,7 @@ dialog form { margin-top: 24px; }
     gap: 26px;
     padding-block: 42px 34px;
   }
+  .stats { margin: 22px auto 0; }
   .hero p { margin: 18px auto 24px; }
   .hero img { width: min(100%, 430px); margin: auto; }
   .actions { justify-content: center; }

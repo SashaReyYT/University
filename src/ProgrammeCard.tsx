@@ -1,10 +1,26 @@
 import type { ProgrammePage } from '../server/programmes'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ProgrammeDetails } from './ProgrammeDetails'
 import { Bookmark } from './Favourites'
 import { CompareChoice } from './Comparison'
 
 type Programme = ProgrammePage['items'][number]
+
+const plural = new Intl.PluralRules('uk')
+const day = 86400000
+
+function Deadline({ date }: { date: string }) {
+  const [today, setToday] = useState(() => Math.floor(Date.now() / day))
+  useEffect(() => {
+    const timer = setTimeout(() => setToday(Math.floor(Date.now() / day)), (today + 1) * day - Date.now())
+    return () => clearTimeout(timer)
+  }, [today])
+  const days = Date.parse(date) / day - today
+  const unit = plural.select(days)
+  const left = days < 0 ? 'Строк минув' : days === 0 ? 'Сьогодні, перевір час' :
+    days + ' ' + (unit === 'one' ? 'день' : unit === 'few' ? 'дні' : 'днів')
+  return <p className="deadline">Подання заяв до <time dateTime={date}>{date.split('-').reverse().join('.')}</time> · {left}</p>
+}
 
 export function ProgrammeCard({ programme }: { programme: Programme }) {
   const { title, university, language, durationMonths, fee } = programme
@@ -31,6 +47,7 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
         <li>{fee ? `${fee.amount.toLocaleString('uk-UA')} ${fee.currency} / рік (набір ${fee.year})` : 'Вартість потрібно уточнити'}</li>
         <li>{durationMonths ? `${durationMonths} міс.` : 'Тривалість невідома'}</li>
       </ul>
+      {programme.deadline && <Deadline date={programme.deadline} />}
       <div className="card-actions">
         <CompareChoice id={programme.id} />
         <Bookmark id={programme.id} />

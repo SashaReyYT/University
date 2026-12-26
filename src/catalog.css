@@ -69,6 +69,7 @@ a.button:hover { border-color: #b6acff; }
 
 .programme h2 { font-size: 20px; letter-spacing: -.025em; }
 .programme p { margin: 3px 0 0; font-size: 14px; }
+.programme .deadline { margin-top: 10px; color: #b6acff; }
 .programme ul {
   display: flex;
   flex-wrap: wrap;

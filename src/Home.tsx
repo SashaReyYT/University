@@ -1,8 +1,10 @@
 import { useRef } from 'react'
 import { Link } from 'react-router'
+import { useOptions } from './useOptions'
 import campus from './campus.png'
 
 export function Home() {
+  const { options } = useOptions()
   return (
     <>
       <main className="container hero">
@@ -13,6 +15,11 @@ export function Home() {
             <Link className="button primary" to="/questionnaire">Підібрати програму</Link>
             <Link className="button" to="/catalog">Відкрити каталог</Link>
           </div>
+          {options && <dl className="stats">
+            <div><dt>Університети</dt><dd>{options.universities.length}</dd></div>
+            <div><dt>Країни</dt><dd>{options.countries.length}</dd></div>
+            <div><dt>Програми</dt><dd>{options.total}</dd></div>
+          </dl>}
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />
       </main>

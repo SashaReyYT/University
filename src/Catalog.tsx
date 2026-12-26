@@ -4,11 +4,13 @@ import type { Preferences } from './preferences'
 import { ProgrammeCard } from './ProgrammeCard'
 import { SaveProfile } from './Profile'
 import { CatalogFilters } from './CatalogFilters'
+import { useOptions } from './useOptions'
 import './catalog.css'
 
 type CatalogProps = { student?: Preferences, onEdit?: () => void }
 
 export function Catalog({ student, onEdit }: CatalogProps) {
+  const choices = useOptions(student ? 'bachelor' : '')
   const [input, setInput] = useState('')
   const [filters, setFilters] = useState(new URLSearchParams())
   const [sort, setSort] = useState(student ? 'match' : 'name')
@@ -17,8 +19,13 @@ export function Catalog({ student, onEdit }: CatalogProps) {
   const fee = params.get('maxFee')
   if (fee) params.set('maxFee', String(Number(fee)))
   if (query) params.set('q', query)
-  const filtered = params.size > 0
+  function reset() {
+    setInput('')
+    setFilters(new URLSearchParams())
+  }
+  const onReset = params.size ? reset : undefined
   params.set('sort', sort)
+  const search = params.toString()
   return (
     <main className="container catalog">
       <div className="catalog-heading">
@@ -27,7 +34,7 @@ export function Catalog({ student, onEdit }: CatalogProps) {
       </div>
       {student && <SaveProfile student={student} />}
       <div className="catalog-grid">
-        <CatalogFilters filters={filters} onChange={setFilters} fixedField={student?.field} />
+        <CatalogFilters {...choices} filters={filters} onChange={setFilters} fixedField={student?.field} />
         <section aria-label="Програми">
           <div className="catalog-tools">
             <label className="search">
@@ -38,12 +45,16 @@ export function Catalog({ student, onEdit }: CatalogProps) {
               <input
                 className="field"
                 type="search"
+                list="universities" autoComplete="off"
                 aria-label="Програма, університет або місто"
                 placeholder="Програма, університет або місто"
                 maxLength={200}
                 value={input}
                 onChange={event => setInput(event.target.value)}
               />
+              <datalist id="universities">
+                {choices.options?.universities.map(name => <option key={name} value={name} />)}
+              </datalist>
             </label>
             <select className="field" aria-label="Сортування" value={sort} onChange={event => setSort(event.target.value)}>
               {student && <option value="match">За відповідністю</option>}
@@ -53,15 +64,14 @@ export function Catalog({ student, onEdit }: CatalogProps) {
               <option value="tuition-desc">Плата в € за спаданням</option>
             </select>
           </div>
-          <Results key={params.toString()} params={params.toString()} filtered={filtered} student={student} />
+          <Results key={search} params={search} onReset={onReset} student={student} />
         </section>
       </div>
     </main>
   )
 }
 
-function Results({ params, filtered, student }: { params: string, filtered: boolean, student?: Preferences }) {
-  const query = new URLSearchParams(params).get('q')
+function Results({ params, onReset, student }: { params: string, onReset?: () => void, student?: Preferences }) {
   const [result, setResult] = useState<ProgrammePage>()
   const [page, setPage] = useState(1)
   const [attempt, setAttempt] = useState(0)
@@ -90,12 +100,13 @@ function Results({ params, filtered, student }: { params: string, filtered: bool
         if (!signal.aborted) setState('error')
       }
     }
-    const timer = setTimeout(load, query && page === 1 && !attempt ? 220 : 0)
+    const searching = new URLSearchParams(params).has('q')
+    const timer = setTimeout(load, searching && page === 1 && !attempt ? 220 : 0)
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [page, attempt, params, query, student])
+  }, [page, attempt, params, student])
 
   return (
     <>
@@ -112,8 +123,10 @@ function Results({ params, filtered, student }: { params: string, filtered: bool
         </div>
       )}
       {state === 'ready' && result?.total === 0 && (
-        <p>{student && !filtered ? 'За цим напрямом ще немає перевірених програм бакалаврату. Зміни напрям в анкеті.'
-          : filtered ? 'Нічого не знайдено. Зміни пошук або фільтри.'
+        onReset ? <>
+          <p>Нічого не знайдено.</p>
+          <button className="button" onClick={onReset}>Скинути пошук і фільтри</button>
+        </> : <p>{student ? 'За цим напрямом ще немає перевірених програм бакалаврату. Зміни напрям в анкеті.'
           : 'У каталозі ще немає опублікованих програм.'}</p>
       )}
       {state === 'ready' && result?.hasMore && (

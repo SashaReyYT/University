@@ -21,15 +21,21 @@ export function published(rules = currentRequirements()) {
 
 export async function filterOptions(questionnaire = false, bachelor = false) {
   const db = getDatabase()
-  const programs = { some: { ...published(), degreeLevel: bachelor ? 'bachelor' : undefined } }
+  const undergraduate = questionnaire || bachelor
+  const programs = { some: { ...published(), degreeLevel: undergraduate ? 'bachelor' : undefined } }
   const options = { select: { code: true, name: true }, orderBy: { name: 'asc' } } as const
-  const [countries, fields, languages, specialties] = await Promise.all([
-    db.country.findMany({ ...options, where: questionnaire ? {} : { universities: { some: { programs } } } }),
-    db.field.findMany({ ...options, where: questionnaire || bachelor ? {} : { programs } }),
+  const [countries, fields, languages, specialties, universities] = await Promise.all([
+    db.country.findMany({ ...options, where: { universities: { some: { programs } } } }),
+    db.field.findMany({ ...options, where: undergraduate ? {} : { programs } }),
     db.language.findMany({ ...options, where: questionnaire ? {} : { programs } }),
-    bachelor ? db.program.groupBy({ by: ['fieldOfStudy', 'subField'], where: programs.some, _count: true }) : [],
+    undergraduate ? db.program.groupBy({ by: ['fieldOfStudy', 'subField'], where: programs.some, _count: true }) : [],
+    questionnaire ? [] : db.university.findMany({
+      where: { programs }, orderBy: options.orderBy,
+      select: { name: true, _count: { select: { programs: { where: programs.some } } } },
+    }),
   ])
-  return { countries, fields, languages, specialties }
+  return { countries, fields, languages, specialties, universities: universities.map(u => u.name),
+    total: universities.reduce((sum, u) => sum + u._count.programs, 0) }
 }
 
 type Filters = { countries: string[], field: string, language: string, maxFee: number | null, savedBy?: string }
@@ -43,6 +49,7 @@ type Row = {
   amount: Prisma.Decimal | null
   currency: string | null
   year: number | null
+  deadline: string | null
   field: string | null
   subField: string | null
   country: string
@@ -92,7 +99,6 @@ export async function listProgrammes(
   }
   if (maxFee !== null) conditions.push(Prisma.sql`fee.currency = 'EUR' AND fee.amount <= ${maxFee}`)
 
-  // Resolve one verified price before filtering, counting and pagination.
   const rules = currentRequirements()
   const catalog = Prisma.sql`
     WITH evidence AS (
@@ -113,6 +119,7 @@ export async function listProgrammes(
     )
     SELECT p.id, coalesce(p."titleUk", p.title) AS title, p."durationMonths",
       l.name AS language, u.name, u.city, fee.amount, fee.currency, fee.year,
+      to_char(r."applicationDeadline", 'YYYY-MM-DD') AS deadline,
       p."fieldOfStudy" AS field, p."subField", u."countryCode" AS country,
       coalesce(r."languageCode", p."languageCode") AS "languageCode", r."minLanguageLevel" AS level,
       u."avgLivingCostEurPerMonth" AS living, r."minGpaRequired" AS "minGpa", r."gradingScale" AS scale,
@@ -145,12 +152,11 @@ export async function listProgrammes(
       minNmt: row.minNmt, exam: row.exam,
     }) : null
     return {
-      id, title, durationMonths, language, university: { name, city },
+      id, title, durationMonths, language, deadline: row.deadline, university: { name, city },
       fee: amount != null && currency && year ? { amount: amount.toNumber(), currency, year } : null,
       score: fit?.score, fit: fit ?? undefined,
     }
   })
-  // Stable sorting preserves the database id order for equal scores.
   if (sort === 'match') results.sort((a, b) => b.score! - a.score!)
   const total = counts?.[0].total ?? results.length
   const items = student ? results.slice(offset, offset + pageSize) : results

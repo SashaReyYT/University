@@ -23,6 +23,7 @@ function criteria(info: ProgrammeInfo | null) {
     'Мовні вимоги': rule && languageRequirement(rule),
     'Тривалість': info?.months && info.months + ' міс.',
     'Набір': rule?.academicYear,
+    'Подання заяв до': rule?.applicationDeadline?.slice(0, 10).split('-').reverse().join('.'),
     'Середній бал': rule?.minGpaRequired != null
       ? rule.minGpaRequired + (rule.gradingScale === 'ua_12' ? ' / 12' : ' ' + (rule.gradingScale ?? '')) : null,
     'Випробування': exam && (Object.hasOwn(exams, exam) ? exams[exam] : exam),
@@ -41,7 +42,6 @@ async function load(id: string, signal: AbortSignal): Promise<ProgrammeInfo | nu
   return response.json()
 }
 
-// The API supplies duration in months and costs per year or month for each row.
 function normalized(value: string | number | null | undefined) {
   if (value == null) return null
   if (typeof value === 'number') return value

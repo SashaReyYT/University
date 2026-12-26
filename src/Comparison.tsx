@@ -11,14 +11,14 @@ function restore(): string[] {
     if (Array.isArray(data) && data.every(id => typeof id === 'string' && /^[\w.-]{1,100}$/.test(id))) {
       return [...new Set<string>(data)].slice(0, limit)
     }
-  } catch { /* Use the in-memory selection if storage is unavailable. */ }
+  } catch {}
   return []
 }
 
 export function ComparisonProvider({ children }: { children: React.ReactNode }) {
   const [ids, setIds] = useState(restore)
   useEffect(() => {
-    try { sessionStorage.setItem(key, JSON.stringify(ids)) } catch { /* In-memory only. */ }
+    try { sessionStorage.setItem(key, JSON.stringify(ids)) } catch {}
   }, [ids])
   function toggle(id: string) {
     setIds(list => list.includes(id) ? list.filter(value => value !== id)
@@ -35,7 +35,7 @@ export function CompareChoice({ id }: { id: string }) {
     <label className="compare-choice">
       <input type="checkbox" checked={selected} disabled={full} onChange={() => toggle(id)} />
       Порівняти
-      {full && <small>Уже вибрано 4. Зніми одну позначку.</small>}
+      {full && <small>Уже вибрано {limit}. Зніми одну позначку.</small>}
     </label>
   )
 }
