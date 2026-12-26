@@ -34,7 +34,9 @@ export async function filterOptions(questionnaire = false, bachelor = false) {
       select: { name: true, _count: { select: { programs: { where: programs.some } } } },
     }),
   ])
-  return { countries, fields, languages, specialties, universities: universities.map(u => u.name),
+  const ukraineDirectoryOnly = questionnaire && !countries.some(c => c.code === 'UA')
+  if (ukraineDirectoryOnly) countries.unshift({ code: 'UA', name: 'Україна' })
+  return { countries, ukraineDirectoryOnly, fields, languages, specialties, universities: universities.map(u => u.name),
     total: universities.reduce((sum, u) => sum + u._count.programs, 0) }
 }
 

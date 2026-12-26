@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { draftKey, levels, readDraft, stages, type Draft, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
@@ -8,6 +8,7 @@ import { AnswerSummary } from './Profile'
 import topics from './interests.json' with { type: 'json' }
 import './questionnaire.css'
 
+const Ukraine = lazy(() => import('./Ukraine'))
 const steps = ['Клас', 'Країни', 'Мови', 'Напрям', 'Оцінки', 'Бюджет']
 const questions = [
   'У якому ти класі?', 'Де хочеш навчатися?',
@@ -91,11 +92,14 @@ export function Questionnaire() {
     </fieldset>
   }
 
-  if (student) return <Catalog student={student} onEdit={() => {
+  const directory = options?.ukraineDirectoryOnly && countries.includes('UA')
+  function editAnswers() {
     setPrevious(student)
     setStudent(undefined)
     move(0)
-  }} />
+  }
+  if (student && directory && countries.length === 1) return <Ukraine onEdit={editAnswers} student={student} />
+  if (student) return <Catalog student={student} onEdit={editAnswers} />
   if (!options) return <main className="container questionnaire">{error
     ? <button onClick={retry}>Завантажити варіанти ще раз</button> : 'Завантажуємо анкету…'}</main>
 
@@ -119,7 +123,9 @@ export function Questionnaire() {
           {changed && (step === 1 || summary) && <p>Деякі країни з попередньої анкети пропущено, бо в них зараз немає відкритих наборів.</p>}
           {step === 1 && <>
             <p>Обери кілька країн або залиш усі. Вони матимуть пріоритет у підборі.</p>
-            {!options.countries.length && <p>Поки немає відкритих наборів на бакалаврат.</p>}
+            {directory && <p>Для України поки є лише дані минулих років. {countries.length === 1
+              ? 'Покажемо українські виші та бали зарахованих.'
+              : 'У підборі будуть програми інших країн.'}</p>}
             <div className="choices">
               <label><input type="checkbox" checked={!countries.length} onChange={() => update({ targetCountries: [] })} />Усі країни</label>
               {options.countries.map(({ code, name }) => <label key={code}>

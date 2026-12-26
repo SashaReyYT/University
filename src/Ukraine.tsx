@@ -1,4 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
+import type { Preferences } from './preferences'
+import { SaveProfile } from './Profile'
 import schools from './ukraine.json'
 import sumy from './sumy.json'
 import fields2026 from './fieldScores.json'
@@ -56,7 +58,7 @@ const index = schools.map(s => ({ ...s, text: normalize([s.name, s.short, s.city
   .sort((a, b) => Number(a.branch) - Number(b.branch) || Number(!!b.fields.length) - Number(!!a.fields.length)
     || a.name.localeCompare(b.name, 'uk'))
 
-export default function Ukraine() {
+export default function Ukraine({ student, onEdit }: { student?: Preferences, onEdit?: () => void }) {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const region = params.get('region')
@@ -77,8 +79,13 @@ export default function Ukraine() {
     <main className="container catalog ukraine">
       <div className="catalog-heading">
         <h1>Виші України</h1>
-        <Link className="button" to="/catalog">Каталог програм</Link>
+        {student ? <button className="button" onClick={onEdit}>Змінити відповіді</button>
+          : <Link className="button" to="/catalog">Каталог програм</Link>}
       </div>
+      {student && <>
+        <SaveProfile student={student} />
+        <p>У каталозі ще немає підтверджених наборів в Україні на 2027 рік. Нижче — довідник без персонального підбору.</p>
+      </>}
       <p>За даними <a href="https://registry.edbo.gov.ua/opendata/universities">ЄДЕБО</a> на 26.12.2026.
         Спеціальності наведено за <a href="https://registry.edbo.gov.ua/opendata/entrant">зарахуванням на бакалаврат після школи у 2025 році</a>.</p>
       <p>Ціни наведено для окремих програм денної форми. Умови вступу на 2027 рік уточнюй у приймальній комісії.</p>
