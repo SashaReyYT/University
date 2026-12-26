@@ -81,10 +81,12 @@ function SavedAnswers({ owner }: { owner: string }) {
   </>
 }
 
+const regions = new Intl.DisplayNames('uk', { type: 'region' })
+
 export function AnswerSummary({ student: a, options }: { student: Preferences, options?: FilterOptions }) {
   const topic = topics[a.field as keyof typeof topics]
   const names = (items: Record<string, string>, ids: string[]) => ids.map(id => items[id] ?? id).join(', ')
-  const label = (key: 'countries' | 'fields' | 'languages', code: string) => options?.[key].find(o => o.code === code)?.name ?? code
+  const label = (key: 'countries' | 'fields' | 'languages', code: string) => options?.[key].find(o => o.code === code)?.name ?? (key === 'countries' ? regions.of(code) : code)
   return <>
     <p>{stages[a.educationStage]}</p>
     <p>{a.targetCountries?.map(c => label('countries', c)).join(', ') || 'Усі країни'}</p>

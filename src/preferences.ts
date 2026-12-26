@@ -18,3 +18,26 @@ export type Preferences = {
 }
 
 export const draftKey = 'questionnaire-v3'
+
+export type Draft = { step: number, answers: Partial<Preferences> }
+
+export function readDraft(saved: Draft | null): Draft {
+  const empty = { step: 0, answers: {} }
+  if (!saved) return empty
+  const { step, answers: a } = saved
+  if (!a || typeof a !== 'object' || Array.isArray(a) || !Number.isInteger(step) || step < 0) return empty
+  if ([a.targetCountries, a.subInterests].some(list => list != null && !Array.isArray(list))) return empty
+  const languages = Object.entries(a.languages ?? {})
+  if (languages.some(([code, level]) => !/^[a-z]{2,3}$/.test(code) || !levels.includes(level))) return empty
+  const complete = [
+    !!a.educationStage && Object.hasOwn(stages, a.educationStage),
+    true,
+    languages.length > 0,
+    typeof a.field === 'string' && a.field.length > 0,
+    Number.isFinite(a.schoolGpa),
+    Number.isFinite(a.maxTuitionEur) && Number.isFinite(a.monthlyLivingBudgetEur),
+  ]
+  if (step > complete.length) return empty
+  const missing = complete.slice(0, step).indexOf(false)
+  return { step: missing < 0 ? step : missing, answers: a }
+}

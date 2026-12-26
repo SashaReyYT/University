@@ -24,7 +24,6 @@ const preferences = z.strictObject({
 export async function readPreferences(request: IncomingMessage): Promise<Preferences | null> {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') return null
   try {
-    // Vercel parses JSON before dispatch. Vite passes the original stream.
     let body: unknown = 'body' in request ? request.body : undefined
     if (body === undefined) {
       let json = ''
