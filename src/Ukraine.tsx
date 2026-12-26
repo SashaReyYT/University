@@ -77,10 +77,7 @@ export default function Ukraine() {
     <main className="container catalog ukraine">
       <div className="catalog-heading">
         <h1>Виші України</h1>
-        <div className="directory-tools">
-          <Link to="/catalog/europe">Виші Європи</Link>
-          <Link to="/catalog">Каталог програм</Link>
-        </div>
+        <Link className="button" to="/catalog">Каталог програм</Link>
       </div>
       <p>За даними <a href="https://registry.edbo.gov.ua/opendata/universities">ЄДЕБО</a> на 26.12.2026.
         Спеціальності наведено за <a href="https://registry.edbo.gov.ua/opendata/entrant">зарахуванням на бакалаврат після школи у 2025 році</a>.</p>

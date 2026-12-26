@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useJson } from './useJson'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import counts from './countries.json'
 
 type School = { id: string, name: string, alt: string, city: string, site: string }
@@ -11,29 +11,20 @@ const countries = Object.entries(counts).map(([code, count]) => ({
 const normalize = (s: string) => s.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}/gu, '')
 
 export default function Europe() {
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const selected = params.get('country') ?? ''
   const code = Object.hasOwn(counts, selected) ? selected : 'PL'
 
-  function choose(value: string) {
-    if (value === 'UA') navigate('/catalog/ukraine')
-    else setParams({ country: value })
-  }
   return (
     <main className="container catalog ukraine">
       <div className="catalog-heading">
         <h1>Виші Європи</h1>
-        <div className="directory-tools">
-          <Link to="/catalog/ukraine">Виші України</Link>
-          <Link to="/catalog">Каталог програм</Link>
-        </div>
+        <Link className="button" to="/catalog">Каталог програм</Link>
       </div>
       <p>Довідник закладів та підрозділів на 26.12.2026. Перевір умови вступу на сайті закладу.</p>
       <label>Країна
-        <select className="field" value={code} onChange={e => choose(e.target.value)}>
+        <select className="field" value={code} onChange={e => setParams({ country: e.target.value })}>
           {countries.map(c => <option key={c.code} value={c.code}>{c.name} ({c.count})</option>)}
-          <option value="UA">Україна</option>
         </select>
       </label>
       <Directory key={code} code={code} query={params.get('q') ?? ''} />

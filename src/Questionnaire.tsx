@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { draftKey, levels, readDraft, stages, type Draft, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
@@ -119,7 +119,6 @@ export function Questionnaire() {
           {changed && (step === 1 || summary) && <p>Деякі країни з попередньої анкети пропущено, бо в них зараз немає відкритих наборів.</p>}
           {step === 1 && <>
             <p>Обери кілька країн або залиш усі. Вони матимуть пріоритет у підборі.</p>
-            <Link className="ukraine-link" to="/catalog/ukraine">Виші України · довідник без підбору →</Link>
             {!options.countries.length && <p>Поки немає відкритих наборів на бакалаврат.</p>}
             <div className="choices">
               <label><input type="checkbox" checked={!countries.length} onChange={() => update({ targetCountries: [] })} />Усі країни</label>

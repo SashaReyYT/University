@@ -208,8 +208,7 @@ html:has(.details[open]) { overflow: hidden; }
   .compare-choice:has(small) { width: 100%; }
 }
 
-.directory-link, .ukraine-link, .ukraine a:not(.button) { color: #bdb4ff; text-underline-offset: 4px; }
-.ukraine-link { display: inline-block; margin-top: 18px; font-size: 15px; }
+.ukraine a:not(.button) { color: #bdb4ff; text-underline-offset: 4px; }
 .ukraine { max-width: 960px; }
 .ukraine .catalog-tools { margin-top: 28px; }
 .ukraine details { margin-top: 14px; }
