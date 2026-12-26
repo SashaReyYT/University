@@ -78,6 +78,7 @@ export default function Ukraine() {
       <div className="catalog-heading">
         <h1>Виші України</h1>
         <div className="directory-tools">
+          <Link to="/catalog/europe">Виші Європи</Link>
           <Link to="/catalog">Каталог програм</Link>
         </div>
       </div>

@@ -22,6 +22,7 @@ export function Home() {
           </dl>}
           <div className="directory-tools">
             <Link className="directory-link" to="/catalog/ukraine">Виші України →</Link>
+            <Link className="directory-link" to="/catalog/europe">Виші Європи →</Link>
           </div>
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />

@@ -13,6 +13,7 @@ import { AuthView, Confirmation } from './AuthView'
 import { Recovery } from './Recovery'
 import { Questionnaire } from './Questionnaire'
 
+const Europe = lazy(() => import('./Europe'))
 const Ukraine = lazy(() => import('./Ukraine'))
 
 export function App() {
@@ -25,6 +26,7 @@ export function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/catalog" element={<Catalog />} />
+              <Route path="/catalog/europe" element={<Europe />} />
               <Route path="/catalog/ukraine" element={<Ukraine />} />
               <Route path="/compare" element={<CompareView />} />
               <Route path="/favourites" element={<SavedProgrammes />} />

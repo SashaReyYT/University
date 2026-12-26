@@ -35,6 +35,7 @@ export function Catalog({ student, onEdit }: CatalogProps) {
         {student ? <button className="button" onClick={onEdit}>Змінити відповіді</button>
           : <div className="directory-tools">
             <Link className="directory-link" to={'/catalog/ukraine' + lookup}>Виші України →</Link>
+            <Link className="directory-link" to={'/catalog/europe' + lookup}>Виші Європи →</Link>
           </div>}
       </div>
       {student && <SaveProfile student={student} />}
