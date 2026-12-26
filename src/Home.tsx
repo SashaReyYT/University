@@ -20,6 +20,9 @@ export function Home() {
             <div><dt>Країни</dt><dd>{options.countries.length}</dd></div>
             <div><dt>Програми</dt><dd>{options.total}</dd></div>
           </dl>}
+          <div className="directory-tools">
+            <Link className="directory-link" to="/catalog/ukraine">Виші України →</Link>
+          </div>
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />
       </main>

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { Header } from './Header'
 import { ComparisonProvider } from './Comparison'
@@ -12,26 +13,31 @@ import { AuthView, Confirmation } from './AuthView'
 import { Recovery } from './Recovery'
 import { Questionnaire } from './Questionnaire'
 
+const Ukraine = lazy(() => import('./Ukraine'))
+
 export function App() {
   return (
     <SessionProvider>
       <FavouritesProvider>
         <ComparisonProvider>
           <Header />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/catalog" element={<Catalog />} />
-            <Route path="/compare" element={<CompareView />} />
-            <Route path="/favourites" element={<SavedProgrammes />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/questionnaire" element={<Questionnaire />} />
-            <Route path="/register" element={<AuthView key="register" register />} />
-            <Route path="/login" element={<AuthView key="login" />} />
-            <Route path="/auth/confirm" element={<Confirmation />} />
-            <Route path="/forgot" element={<Recovery key="request" />} />
-            <Route path="/auth/recovery" element={<Recovery key="reset" reset />} />
-            <Route path="*" element={<main className="container">Сторінку не знайдено</main>} />
-          </Routes>
+          <Suspense fallback={<main className="container">Завантажуємо…</main>}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/catalog" element={<Catalog />} />
+              <Route path="/catalog/ukraine" element={<Ukraine />} />
+              <Route path="/compare" element={<CompareView />} />
+              <Route path="/favourites" element={<SavedProgrammes />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/questionnaire" element={<Questionnaire />} />
+              <Route path="/register" element={<AuthView key="register" register />} />
+              <Route path="/login" element={<AuthView key="login" />} />
+              <Route path="/auth/confirm" element={<Confirmation />} />
+              <Route path="/forgot" element={<Recovery key="request" />} />
+              <Route path="/auth/recovery" element={<Recovery key="reset" reset />} />
+              <Route path="*" element={<main className="container">Сторінку не знайдено</main>} />
+            </Routes>
+          </Suspense>
         </ComparisonProvider>
       </FavouritesProvider>
     </SessionProvider>

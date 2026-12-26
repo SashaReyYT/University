@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import type { ProgrammePage } from '../server/programmes'
 import type { Preferences } from './preferences'
 import { ProgrammeCard } from './ProgrammeCard'
@@ -15,6 +16,7 @@ export function Catalog({ student, onEdit }: CatalogProps) {
   const [filters, setFilters] = useState(new URLSearchParams())
   const [sort, setSort] = useState(student ? 'match' : 'name')
   const query = input.trim().replace(/\s+/g, ' ')
+  const lookup = query ? '?q=' + encodeURIComponent(query) : ''
   const params = new URLSearchParams(filters)
   const fee = params.get('maxFee')
   if (fee) params.set('maxFee', String(Number(fee)))
@@ -30,7 +32,10 @@ export function Catalog({ student, onEdit }: CatalogProps) {
     <main className="container catalog">
       <div className="catalog-heading">
         <h1>{student ? 'Результати підбору' : 'Каталог програм'}</h1>
-        {student && <button className="button" onClick={onEdit}>Змінити відповіді</button>}
+        {student ? <button className="button" onClick={onEdit}>Змінити відповіді</button>
+          : <div className="directory-tools">
+            <Link className="directory-link" to={'/catalog/ukraine' + lookup}>Виші України →</Link>
+          </div>}
       </div>
       {student && <SaveProfile student={student} />}
       <div className="catalog-grid">

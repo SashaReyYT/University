@@ -207,3 +207,34 @@ html:has(.details[open]) { overflow: hidden; }
   .card-actions { flex-wrap: wrap; gap: 4px; }
   .compare-choice:has(small) { width: 100%; }
 }
+
+.directory-link, .ukraine-link, .ukraine a:not(.button) { color: #bdb4ff; text-underline-offset: 4px; }
+.ukraine-link { display: inline-block; margin-top: 18px; font-size: 15px; }
+.ukraine { max-width: 960px; }
+.ukraine .catalog-tools { margin-top: 28px; }
+.ukraine details { margin-top: 14px; }
+.ukraine summary { cursor: pointer; }
+.directory-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  gap: 8px 22px;
+  font-size: 14px;
+}
+.directory-tools input { accent-color: var(--accent); }
+
+.school-search { margin-top: 12px; }
+.admission { margin-top: 14px; font-size: 14px; }
+.admission strong { color: var(--text); }
+.admission a { display: inline-block; margin-top: 4px; }
+.score-guide { padding: 12px 16px; border-radius: 12px; background: var(--panel); }
+.ukraine table { width: 100%; max-width: 440px; margin: 12px 0; font-size: 14px; }
+.ukraine th, .ukraine td { padding: 5px 2px; text-align: left; border-bottom: 1px solid var(--border); }
+.ukraine .subjects { max-width: 720px; }
+.subjects th:first-child { width: 60%; }
+.subjects th:not(:first-child) { white-space: nowrap; }
+@media (max-width: 480px) {
+  .ukraine .subjects { font-size: 12px; }
+  .subjects th:first-child { width: auto; }
+}
