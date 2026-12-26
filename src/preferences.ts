@@ -1,3 +1,5 @@
+import topics from './interests.json' with { type: 'json' }
+
 export const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 export const stages = { grade_9: '9 клас', grade_10: '10 клас', grade_11: '11 клас' }
 
@@ -6,7 +8,7 @@ export type Preferences = {
   targetCountries?: string[]
   languages?: Record<string, typeof levels[number]>
   subInterests?: string[]
-  subjectGrades?: Record<string, number>
+  subjectGrades: Record<string, number>
   schoolGpa: number
   nmtScore: number | null
   field: string
@@ -21,6 +23,15 @@ export const draftKey = 'questionnaire-v3'
 
 export type Draft = { step: number, answers: Partial<Preferences> }
 
+export function hasSubjectGrades({ field, subjectGrades }: Partial<Preferences>) {
+  if (!field || !Object.hasOwn(topics, field) || !subjectGrades) return false
+  const keys = Object.keys(topics[field as keyof typeof topics].subjects)
+  return keys.length === Object.keys(subjectGrades).length && keys.every(key => {
+    const grade = subjectGrades[key]
+    return Number.isFinite(grade) && grade >= 1 && grade <= 12
+  })
+}
+
 export function readDraft(saved: Draft | null): Draft {
   const empty = { step: 0, answers: {} }
   if (!saved) return empty
@@ -33,8 +44,8 @@ export function readDraft(saved: Draft | null): Draft {
     !!a.educationStage && Object.hasOwn(stages, a.educationStage),
     true,
     languages.length > 0,
-    typeof a.field === 'string' && a.field.length > 0,
-    Number.isFinite(a.schoolGpa),
+    !!a.field && Object.hasOwn(topics, a.field),
+    Number.isFinite(a.schoolGpa) && hasSubjectGrades(a),
     Number.isFinite(a.maxTuitionEur) && Number.isFinite(a.monthlyLivingBudgetEur),
   ]
   if (step > complete.length) return empty

@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 import { z } from 'zod'
-import { levels, stages, type Preferences } from '../src/preferences.js'
+import { hasSubjectGrades, levels, stages, type Preferences } from '../src/preferences.js'
 
 const key = z.string().regex(/^[\w.-]{1,100}$/)
 const money = z.number().min(0).max(9999999999.99)
@@ -10,16 +10,16 @@ const preferences = z.strictObject({
   targetCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(60).optional(),
   languages: z.record(z.string().regex(/^[a-z]{2,3}$/), z.enum(levels)).optional(),
   subInterests: z.array(key).max(30).optional(),
-  subjectGrades: z.record(key, grade).refine(g => Object.keys(g).length <= 3).optional(),
+  subjectGrades: z.record(key, grade),
   schoolGpa: grade,
-  nmtScore: z.int().min(100).max(200).nullable(),
+  nmtScore: z.int().min(100).max(200).nullable().default(null),
   field: key,
   country: z.string().regex(/^[A-Z]{2}$/).nullable(),
   language: key,
   level: z.enum(levels),
   maxTuitionEur: money,
   monthlyLivingBudgetEur: money,
-}).refine(p => !p.languages || p.languages[p.language] === p.level)
+}).refine(hasSubjectGrades).refine(p => !p.languages || p.languages[p.language] === p.level)
 
 export async function readPreferences(request: IncomingMessage): Promise<Preferences | null> {
   if (request.headers['content-type']?.split(';')[0] !== 'application/json') return null

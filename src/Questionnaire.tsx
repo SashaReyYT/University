@@ -5,7 +5,7 @@ import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
 import { Catalog } from './Catalog'
 import { AnswerSummary } from './Profile'
-import topics from './interests.json'
+import topics from './interests.json' with { type: 'json' }
 import './questionnaire.css'
 
 const steps = ['Клас', 'Країни', 'Мови', 'Напрям', 'Оцінки', 'Бюджет']
@@ -62,10 +62,10 @@ export function Questionnaire() {
     window.scrollTo(0, 0)
   }
 
-  function number(key: string, label: string, low: number, high: number, optional = false, subject = false) {
+  function number(key: string, label: string, low: number, high: number, subject = false) {
     const value = subject ? a.subjectGrades?.[key] : a[key as keyof Preferences]
     return <label>{label}<input className="field" type="number" name={key} value={String(value ?? '')}
-      required={!optional} min={low} max={high} step={key === 'nmtScore' ? 1 : 0.01}
+      required={key !== 'nmtScore'} min={low} max={high} step={key === 'nmtScore' ? 1 : 0.01}
       onChange={e => {
         const n = e.target.value === '' ? undefined : e.target.valueAsNumber
         if (!subject) return update({ [key]: n })
@@ -158,10 +158,10 @@ export function Questionnaire() {
           </>}
           {step === 4 && <>
             <p>Вкажи оцінки за 12-бальною шкалою. НМТ можна пропустити.</p>
-            <div className="pair">{number('schoolGpa', 'Середній бал', 1, 12)}{number('nmtScore', 'НМТ (за наявності)', 100, 200, true)}</div>
-            <p>Профільні предмети за бажанням. Ці оцінки не змінюють відсоток збігу.</p>
+            <div className="pair">{number('schoolGpa', 'Середній бал', 1, 12)}{number('nmtScore', 'НМТ (за наявності)', 100, 200)}</div>
+            <p>Вкажи оцінку з кожного профільного предмета. Ці оцінки не змінюють відсоток збігу.</p>
             <div className="pair">{Object.entries(topic?.subjects ?? {}).map(([id, name]) =>
-              <div key={id}>{number(id, name, 1, 12, true, true)}</div>)}</div>
+              <div key={id}>{number(id, name, 1, 12, true)}</div>)}</div>
           </>}
           {step === 5 && <>
             <p>Обери орієнтир або впиши власні суми. Межі умовні, це не ціни університетів.</p>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { privateRequest, useUser } from './session'
 import { draftKey, stages, type Preferences } from './preferences'
-import topics from './interests.json'
+import topics from './interests.json' with { type: 'json' }
 import type { FilterOptions } from '../server/programmes'
 import { useOptions } from './useOptions'
 

@@ -4,6 +4,7 @@ import type { Preferences } from '../src/preferences'
 
 const student: Preferences = {
   field: 'art', country: 'PL', educationStage: 'grade_11', schoolGpa: 10, nmtScore: null,
+  subjectGrades: { portfolio_art: 10, art_history: 9 },
   language: 'en', level: 'B1', maxTuitionEur: 2000, monthlyLivingBudgetEur: 500,
 }
 const programme: Criteria = {
