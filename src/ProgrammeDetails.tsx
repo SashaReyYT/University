@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { useJson } from './useJson'
 import { Bookmark } from './Favourites'
 import { annualCost, costFormula } from './annualCost'
 import type { ProgrammeInfo } from '../server/programmes'
@@ -10,13 +11,15 @@ type Rule = ProgrammeInfo['requirements'][number]
 
 export function languageRequirement(rule: Rule) {
   if (rule.minLanguageLevel) return [rule.language, rule.minLanguageLevel].filter(Boolean).join(' ')
+  const sat = rule.notes?.match(/Для підтвердження англійської через SAT [^.]+/)?.[0]
+  if (sat) return sat
   const example = rule.notes?.match(/IELTS Academic (?:від )?\d\.\d(?:, [^().]*?\d\.\d)?/)?.[0]
   if (example) return 'Один із варіантів — ' + example
   if (rule.notes?.includes('окремий мовний тест не вимагається')) return 'Потрібна англійська. Окремий мовний тест не вимагається.'
   return 'Уточни рівень у приймальній комісії'
 }
 export const exams: Record<string, string> = {
-  interview: 'Співбесіда', portfolio_and_interview: 'Портфоліо та співбесіда',
+  sat: 'SAT', interview: 'Співбесіда', portfolio_and_interview: 'Портфоліо та співбесіда',
   creative_interview: 'Творчі завдання та співбесіда', english_oral: 'Тест з англійської та усний іспит',
   math_written_oral: 'Письмовий та усний іспит з математики', math_physics: 'Математика й фізика',
   math_chem: 'Математика й хімія', bio_chem: 'Біологія й хімія',
@@ -158,21 +161,8 @@ type Props = { id: string, title: string, fit?: Fit, onClose: () => void }
 
 export function ProgrammeDetails({ id, title, fit, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [info, setInfo] = useState<ProgrammeInfo>()
-  const [error, setError] = useState(false)
-
-  useEffect(() => {
-    dialog.current?.showModal()
-    const controller = new AbortController()
-    fetch('/api/programmes/' + encodeURIComponent(id), { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error()
-        return response.json()
-      })
-      .then(setInfo)
-      .catch(() => { if (!controller.signal.aborted) setError(true) })
-    return () => controller.abort()
-  }, [id])
+  const { data: info, error, retry } = useJson<ProgrammeInfo>('/api/programmes/' + encodeURIComponent(id))
+  useEffect(() => { dialog.current?.showModal() }, [])
 
   return (
     <dialog className="details" ref={dialog} aria-label={title} onClose={onClose}>
@@ -182,7 +172,7 @@ export function ProgrammeDetails({ id, title, fit, onClose }: Props) {
         <button aria-label="Закрити" onClick={() => dialog.current?.close()}>×</button>
       </div>
       {fit && <Explanation fit={fit} rule={info?.requirements.length === 1 ? info.requirements[0] : undefined} />}
-      {error ? <p role="alert">Не вдалося завантажити інформацію про програму.</p>
+      {error ? <p role="alert">Не вдалося завантажити деталі. <button className="button" onClick={retry}>Спробувати ще раз</button></p>
         : info ? <Information info={info} /> : <p role="status">Завантажуємо деталі…</p>}
     </dialog>
   )
