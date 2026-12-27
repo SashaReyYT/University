@@ -125,7 +125,6 @@ h1 {
   color: var(--muted);
 }
 
-.ua-stats { margin-top: 18px; font-size: 14px; color: var(--muted); line-height: 1.6; }
 .stats {
   display: flex;
   justify-content: space-between;

@@ -1,6 +1,6 @@
 import type { Preferences } from '../src/preferences'
 
-const points = { academics: 30, tuition: 15, living: 15, language: 25, oneBelow: 12, country: 15 }
+const points = { academics: 45, tuition: 10, living: 5, language: 35, country: 5 }
 
 export type Criteria = {
   field: string | null
@@ -50,8 +50,11 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   } else if (!exam && requiresNmt === null && minNmt === null) {
     unknown('academics', 'Умови вступних випробувань не підтверджено.')
   }
-  const academics = warnings.length ? 0 : points.academics
-  if (academics) strengths.push('Твої оцінки відповідають зазначеним академічним порогам.')
+  const grades = Object.values(student.subjectGrades)
+  const average = grades.reduce((sum, value) => sum + value, 0) / grades.length
+  const gradeScore = points.academics * (2 * average + student.schoolGpa) / 36
+  const academics = warnings.some(w => w.kind === 'unmet') ? 0 : Math.round(gradeScore)
+  if (!warnings.length) strengths.push('Твої оцінки відповідають зазначеним академічним порогам.')
 
   function budget(key: 'tuition' | 'living', cost: number | null, limit: number) {
     const label = key === 'tuition' ? 'Навчання за рік' : 'Проживання за місяць'
@@ -73,13 +76,16 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   let language = 0
   if (!programme.language) unknown('language', 'Мову навчання не підтверджено.')
   else if (!skill) unmet('language', 'Мови навчання немає серед твоїх відповідей.')
-  else if (required < 0) unknown('language', `Твій рівень — ${skill}. Порогу CEFR у каталозі немає.`)
+  else if (required < 0) {
+    language = Math.round(points.language * (cefr.indexOf(skill) + 1) / cefr.length)
+    unknown('language', `Твій рівень — ${skill}. Порогу CEFR у каталозі немає, враховано твій рівень за шкалою A1–C2.`)
+  }
   else if (gap <= 0) {
     language = points.language
     strengths.push(`Твій рівень ${skill} відповідає вимозі ${programme.level} або перевищує її.`)
   }
   else {
-    if (gap === 1) language = points.oneBelow
+    language = Math.round(points.language * (cefr.indexOf(skill) + 1) / (required + 1))
     unmet('language', `Потрібен рівень ${programme.level}, у тебе ${skill}.`)
   }
 
@@ -88,7 +94,7 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   if (!country) unmet('country', 'Програма в іншій країні.')
   else if (targets.length) strengths.push('Заклад в одній з обраних країн.')
   const breakdown = { academics, tuition, living, language, country }
-  const uncertain = new Set(warnings.filter(w => w.kind === 'unknown').map(w => w.criterion))
+  const uncertain = new Set(warnings.filter(w => w.kind === 'unknown' && w.criterion !== 'academics' && !(w.criterion === 'language' && language)).map(w => w.criterion))
   for (const w of warnings) if (w.kind === 'unmet') uncertain.delete(w.criterion)
   const unassessed = [...uncertain].reduce((sum, key) => sum + points[key], 0)
   return { score: academics + tuition + living + language + country, breakdown, warnings, strengths, unassessed }

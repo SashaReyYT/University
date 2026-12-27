@@ -1,7 +1,6 @@
 import { useRef } from 'react'
 import { Link } from 'react-router'
 import { useOptions } from './useOptions'
-import ua from './uaStats.json'
 import campus from './campus.png'
 
 export function Home() {
@@ -22,7 +21,7 @@ export function Home() {
             <div><dt>Програми</dt><dd>{options.total}</dd></div>
             <div><dt>Анкети</dt><dd>{options.questionnaires}</dd></div>
           </dl>}
-          <div className="ua-stats">Україна · 2025<br />{ua.schools} заклади та підрозділи · {ua.programs.toLocaleString('uk-UA')} програм</div>
+
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />
       </main>
@@ -48,12 +47,11 @@ export function HelpFooter() {
       <dialog ref={help} aria-labelledby="help-title">
         <h2 id="help-title">Як працює підбір</h2>
         <p>Анкета для учнів 9–11 класів в Україні підбирає бакалаврські програми за обраним напрямом і спеціальністю.</p>
-        <p>Кожна програма може отримати до 100 балів за відповідність твоїм умовам.</p>
+        <p>Для програм за кордоном розподіл балів такий.</p>
         <ul>
-          <li>Оцінки та іспити — до 30 балів.</li>
-          <li>Бюджет — до 15 за навчання і до 15 за проживання.</li>
-          <li>Знання мови — до 25 балів.</li>
-          <li>Бажана країна — до 15 балів.</li>
+          <li>Оцінки — до 45 балів.</li>
+          <li>Знання мови — до 35 балів.</li>
+          <li>Навчання — до 10 балів, проживання та країна — по 5.</li>
         </ul>
         <p>Відсоток збігу не прогнозує ймовірність вступу. Непідтверджені вимоги потрібно уточнити.</p>
         <form method="dialog">
