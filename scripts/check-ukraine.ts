@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { universityFit } from '../src/uaFit.ts'
+import type { Preferences } from '../src/preferences.ts'
 import schools from '../src/ukraine.json' with { type: 'json' }
 import data from '../src/uaPrograms.json' with { type: 'json' }
 import stats from '../src/uaStats.json' with { type: 'json' }
@@ -41,3 +43,24 @@ for (const code of [...Object.keys(groups), ...counts.keys()]) {
   assert.equal(uaCode(choice.subInterests), specialtyId(code))
 }
 console.log({ total, archived, covered, specialties: counts.size })
+
+const student: Preferences = {
+  educationStage: 'grade_11', field: 'computer_science', country: 'UA', subInterests: ['ua.F3'],
+  schoolGpa: 12, subjectGrades: { math: 12, english: 12, informatics: 12 }, nmtScore: null,
+  language: 'en', level: 'B2', maxTuitionEur: 0, monthlyLivingBudgetEur: 500,
+}
+const course = { code: 'F3', degree: '1', title: 'Інформатика', entry: ['40'], funded: true }
+const courses = Array(5).fill(course)
+const score = (changes: Partial<Preferences>) => universityFit({ ...student, ...changes }, {}, courses)!.score
+assert.equal(score({}), 100)
+assert.ok(score({ schoolGpa: 6 }) < 100)
+assert.ok(score({ subjectGrades: { math: 5, english: 10, informatics: 12 } }) < 100)
+assert.ok(score({ subInterests: ['ua.C4'] }) < score({ subInterests: ['ua.F2'] }))
+assert.equal(universityFit(student, { archived: true }, courses), undefined)
+assert.equal(universityFit(student, {}, [{ ...course, entry: ['620'] }]), undefined)
+assert.ok(universityFit(student, {}, [{ ...course, funded: false }])!.score < universityFit(student, {}, [course])!.score)
+const school = { scores: { budget: 180, contract: 150 }, price: 'Інформатика · 50 400 грн/рік · 2026' }
+const fit = (nmtScore: number, maxTuitionEur: number) =>
+  universityFit({ ...student, nmtScore, maxTuitionEur }, school, courses)!.score
+assert.ok(fit(120, 0) < fit(180, 0))
+assert.ok(fit(150, 500) < fit(150, 1200))

@@ -17,6 +17,7 @@ registry = {r['Код']: r for r in read(source / 'ua27.json') if r.get('Рег�
 assert schools == {uid for uid, r in registry.items() if not r.get("Дата блокування суб'єкта освітньої діяльності в ЄДЕБО")}
 archived = []
 programs = defaultdict(set)
+funded = set()
 names = {}
 legacy = {code: group for group, codes in {
     'A': '011 013 017', 'B': '022 032', 'C': '051 053 061 291', 'D': '071 072 073 075 081 281',
@@ -33,12 +34,15 @@ for pair in '1-40 1-520 1-530 1-610 1-620 2-40 2-520 2-530 2-610 2-620 2-630 2-6
         names[code] = row['Назва спеціальності']
         title = ' '.join(row['Освітня програма'].split())
         if title:
-            programs[uid, degree, code, title].add(basis)
+            key = uid, degree, code, title
+            programs[key].add(basis)
+            if basis == '40' and any(value for label, value in row.items() if '(бюджет)' in label):
+                funded.add(key)
 
 by_school = defaultdict(list)
 counts = defaultdict(int)
 for (uid, degree, code, title), bases in sorted(programs.items()):
-    by_school[uid].append([degree, code, title, sorted(bases)])
+    by_school[uid].append([degree, code, title, sorted(bases), (uid, degree, code, title) in funded])
     if '40' in bases and uid in schools:
         counts[code] += 1
 
