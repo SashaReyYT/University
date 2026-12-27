@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { draftKey, levels, readDraft, stages, type Draft, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
+import { codes, groups, specialties, uaChoice, uaCode } from './uaFields'
 import { Catalog } from './Catalog'
 import { AnswerSummary } from './Profile'
 import topics from './interests.json' with { type: 'json' }
@@ -93,12 +94,21 @@ export function Questionnaire() {
   }
 
   const directory = options?.ukraineDirectoryOnly && countries.includes('UA')
+  const domestic = directory && countries.length === 1
+  const code = uaCode(interests)
+  const group = specialties[code]?.group ?? code
+  function selectCountries(next: string[]) {
+    const changedMode = domestic !== (options?.ukraineDirectoryOnly && next.length === 1 && next[0] === 'UA')
+    update({ targetCountries: next, ...(changedMode && uaChoice('')) })
+  }
+
   function editAnswers() {
+    if (domestic) navigate('/questionnaire', { replace: true })
     setPrevious(student)
     setStudent(undefined)
     move(0)
   }
-  if (student && directory && countries.length === 1) return <Ukraine onEdit={editAnswers} student={student} />
+  if (student && domestic) return <Ukraine onEdit={editAnswers} student={student} />
   if (student) return <Catalog student={student} onEdit={editAnswers} />
   if (!options) return <main className="container questionnaire">{error
     ? <button onClick={retry}>Завантажити варіанти ще раз</button> : 'Завантажуємо анкету…'}</main>
@@ -115,7 +125,7 @@ export function Questionnaire() {
           <div className="progress">{summary ? 'Анкету заповнено' : `Крок ${step + 1} із ${steps.length}`}</div>
           <h2 ref={heading} tabIndex={-1}>{questions[step]}</h2>
           {step === 0 && <>
-            <p>Для школярів з України, які планують вступати на бакалаврат після 11 класу.</p>
+            <p>Для школярів з України, які планують вступати після 11 класу.</p>
             <div className="choices">{Object.entries(stages).map(([id, label]) =>
               <label key={id}><input type="radio" required name="educationStage" checked={a.educationStage === id}
                 onChange={() => update({ educationStage: id as Preferences['educationStage'] })} />{label}</label>)}</div>
@@ -124,12 +134,12 @@ export function Questionnaire() {
           {step === 1 && <>
             <p>Обери кілька країн або залиш усі. Вони матимуть пріоритет у підборі.</p>
             {directory && <p>Для України поки є лише дані минулих років. {countries.length === 1
-              ? 'Покажемо українські виші та бали зарахованих.'
-              : 'У підборі будуть програми інших країн.'}</p>}
+              ? 'Покажемо програми за обраною галуззю та спеціальністю.'
+              : 'Українські програми можна переглянути окремо на сторінці результатів.'}</p>}
             <div className="choices">
-              <label><input type="checkbox" checked={!countries.length} onChange={() => update({ targetCountries: [] })} />Усі країни</label>
+              <label><input type="checkbox" checked={!countries.length} onChange={() => selectCountries([])} />Усі країни</label>
               {options.countries.map(({ code, name }) => <label key={code}>
-                <input type="checkbox" checked={countries.includes(code)} onChange={() => update({ targetCountries: toggle(countries, code) })} />{name}</label>)}
+                <input type="checkbox" checked={countries.includes(code)} onChange={() => selectCountries(toggle(countries, code))} />{name}</label>)}
             </div>
           </>}
           {step === 2 && <>
@@ -149,7 +159,21 @@ export function Questionnaire() {
               {options.languages.filter(l => !shown.has(l.code)).map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
             </select></label>
           </>}
-          {step === 3 && <>
+          {step === 3 && domestic && <>
+            <label>Галузь знань<select className="field" name="group" required value={group}
+              onChange={e => update(uaChoice(e.target.value))}>
+              <option value="">Обери галузь</option>
+              {Object.entries(groups).map(([id, name]) => <option key={id} value={id}>{id} · {name}</option>)}
+            </select></label>
+            {group && <label>Спеціальність<select className="field" name="specialty" value={code === group ? '' : code}
+              onChange={e => update(uaChoice(e.target.value || group))}>
+              <option value="">Усі спеціальності галузі</option>
+              {codes.filter(id => specialties[id].group === group && specialties[id].count > 0).map(id =>
+                <option key={id} value={id}>{id} · {specialties[id].name} ({specialties[id].count})</option>)}
+            </select></label>}
+            <p>У дужках — кількість програм після 11 класу за даними ЄДЕБО за 2025 рік.</p>
+          </>}
+          {step === 3 && !domestic && <>
             <label>Напрям навчання<select className="field" name="field" required value={a.field ?? ''}
               onChange={e => update({ field: e.target.value, subInterests: [], subjectGrades: {} })}>
               <option value="">Обери напрям</option>

@@ -237,3 +237,15 @@ html:has(.details[open]) { overflow: hidden; }
   .ukraine .subjects { font-size: 12px; }
   .subjects th:first-child { width: auto; }
 }
+
+.ua-toggle { margin-bottom: 20px; }
+.ua-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.ua-filters select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.ua-programs { padding: 0; list-style: none; max-height: 420px; overflow: auto; }
+.ua-programs li { padding: 12px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.ua-programs div { color: var(--muted); font-size: 14px; margin-top: 4px; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { privateRequest, useUser } from './session'
 import { draftKey, stages, type Preferences } from './preferences'
+import { groups, specialties, uaCode } from './uaFields'
 import topics from './interests.json' with { type: 'json' }
 import type { FilterOptions } from '../server/programmes'
 import { useOptions } from './useOptions'
@@ -84,6 +85,7 @@ function SavedAnswers({ owner }: { owner: string }) {
 const regions = new Intl.DisplayNames('uk', { type: 'region' })
 
 export function AnswerSummary({ student: a, options }: { student: Preferences, options?: FilterOptions }) {
+  const code = uaCode(a.subInterests)
   const topic = topics[a.field as keyof typeof topics]
   const names = (items: Record<string, string>, ids: string[]) => ids.map(id => items[id] ?? id).join(', ')
   const label = (key: 'countries' | 'fields' | 'languages', code: string) => options?.[key].find(o => o.code === code)?.name ?? (key === 'countries' ? regions.of(code) : code)
@@ -91,7 +93,8 @@ export function AnswerSummary({ student: a, options }: { student: Preferences, o
     <p>{stages[a.educationStage]}</p>
     <p>{a.targetCountries?.map(c => label('countries', c)).join(', ') || 'Усі країни'}</p>
     <p>{Object.entries(a.languages ?? {}).map(([code, level]) => label('languages', code) + ' ' + level).join(', ')}</p>
-    <p>{label('fields', a.field)} · {names(topic?.interests ?? {}, a.subInterests ?? []) || 'Усі спеціальності'}</p>
+    {code ? <p>{code} · {specialties[code]?.name ?? groups[code]}</p>
+      : <p>{label('fields', a.field)} · {names(topic?.interests ?? {}, a.subInterests ?? []) || 'Усі спеціальності'}</p>}
     <p>Середній бал {a.schoolGpa} з 12 · НМТ {a.nmtScore ?? 'не вказано'}</p>
     {Object.entries(a.subjectGrades ?? {}).filter(([key]) => Object.hasOwn(topic?.subjects ?? {}, key)).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
     <p>Навчання до {a.maxTuitionEur} € на рік. Проживання до {a.monthlyLivingBudgetEur} € на місяць.</p>

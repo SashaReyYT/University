@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Link } from 'react-router'
 import { useOptions } from './useOptions'
+import ua from './uaStats.json'
 import campus from './campus.png'
 
 export function Home() {
@@ -16,11 +17,12 @@ export function Home() {
             <Link className="button" to="/catalog">Відкрити каталог</Link>
           </div>
           {options && <dl className="stats">
-            <div><dt>Університети</dt><dd>{options.universities.length}</dd></div>
+            <div><dt>Виші з набором</dt><dd>{options.universities.length}</dd></div>
             <div><dt>Країни</dt><dd>{options.countries.length}</dd></div>
             <div><dt>Програми</dt><dd>{options.total}</dd></div>
             <div><dt>Анкети</dt><dd>{options.questionnaires}</dd></div>
           </dl>}
+          <div className="ua-stats">Україна · 2025<br />{ua.schools} заклади та підрозділи · {ua.programs.toLocaleString('uk-UA')} програм</div>
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />
       </main>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import type { ProgrammePage } from '../server/programmes'
 import type { Preferences } from './preferences'
 import { ProgrammeCard } from './ProgrammeCard'
@@ -7,9 +8,12 @@ import { CatalogFilters } from './CatalogFilters'
 import { useOptions } from './useOptions'
 import './catalog.css'
 
+const Ukraine = lazy(() => import('./Ukraine'))
+
 type CatalogProps = { student?: Preferences, onEdit?: () => void }
 
 export function Catalog({ student, onEdit }: CatalogProps) {
+  const [view, setView] = useSearchParams()
   const choices = useOptions(student ? 'bachelor' : '')
   const [input, setInput] = useState('')
   const [filters, setFilters] = useState(new URLSearchParams())
@@ -26,6 +30,7 @@ export function Catalog({ student, onEdit }: CatalogProps) {
   const onReset = params.size ? reset : undefined
   params.set('sort', sort)
   const search = params.toString()
+  if (view.has('ua')) return <Ukraine onBack={() => setView({})} />
   return (
     <main className="container catalog">
       <div className="catalog-heading">
@@ -33,6 +38,8 @@ export function Catalog({ student, onEdit }: CatalogProps) {
         {student && <button className="button" onClick={onEdit}>Змінити відповіді</button>}
       </div>
       {student && <SaveProfile student={student} />}
+      {(!student || student.targetCountries?.includes('UA')) &&
+        <button className="button ua-toggle" onClick={() => setView({ ua: '1' })}>Україна · програми 2025</button>}
       <div className="catalog-grid">
         <CatalogFilters {...choices} filters={filters} onChange={setFilters} fixedField={student?.field} />
         <section aria-label="Програми">
