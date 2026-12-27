@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import schools from '../src/ukraine.json' with { type: 'json' }
+import data from '../src/uaPrograms.json' with { type: 'json' }
+import stats from '../src/uaStats.json' with { type: 'json' }
+import { codes, groups, specialties, uaChoice, uaCode } from '../src/uaFields.ts'
+import topics from '../src/interests.json' with { type: 'json' }
+
+const active = new Set(schools.map(s => s.id))
+const archive = new Set(data.archived.map(s => s.id))
+assert.equal(active.size, stats.schools)
+assert.equal(archive.size, stats.archive)
+const counts = new Map<string, number>()
+let total = 0, archived = 0, covered = 0
+for (const [id, rows] of Object.entries(data.programs)) {
+  const current = active.has(Number(id))
+  assert.notEqual(current, archive.has(Number(id)))
+  if (current) covered++
+  const keys = new Set()
+  for (const [degree, code, title, bases] of rows) {
+    assert.ok(typeof code === 'string' && specialties[code])
+    assert.ok(title && Array.isArray(bases) && bases.length)
+    keys.add(JSON.stringify([degree, code, title]))
+    if (current && bases.includes('40')) counts.set(code, (counts.get(code) ?? 0) + 1)
+  }
+  assert.equal(keys.size, rows.length)
+  if (current) total += rows.length
+  else archived += rows.length
+}
+assert.equal(total, stats.programs)
+assert.equal(archived, stats.archivedPrograms)
+assert.equal(covered, stats.withPrograms)
+for (const code of codes) {
+  assert.equal(specialties[code].count, counts.get(code) ?? 0, code)
+  assert.ok(groups[specialties[code].group])
+}
+for (const code of [...Object.keys(groups), ...counts.keys()]) {
+  const choice = uaChoice(code)
+  assert.ok(Object.hasOwn(topics, choice.field), code)
+  assert.equal(uaCode(choice.subInterests), code)
+}
+console.log({ total, archived, covered, specialties: counts.size })
