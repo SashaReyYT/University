@@ -51,18 +51,24 @@ const student: Preferences = {
 }
 const course = { code: 'F3', degree: '1', title: 'Інформатика', entry: ['40'], funded: true }
 const courses = Array(5).fill(course)
-const score = (changes: Partial<Preferences>) => universityFit({ ...student, ...changes }, {}, courses)!.score
-assert.equal(score({}), 100)
-assert.ok(score({ schoolGpa: 6 }) < 100)
-assert.ok(score({ subjectGrades: { math: 5, english: 10, informatics: 12 } }) < 100)
-assert.ok(score({ level: 'A2' }) < score({ level: 'B2' }))
-assert.equal(universityFit({ ...student, subInterests: ['ua.C4'] }, {}, courses), undefined)
-assert.equal(universityFit({ ...student, subInterests: ['ua.F3', 'uaTitle:Інша'] }, {}, courses), undefined)
-assert.equal(universityFit(student, { archived: true }, courses), undefined)
-assert.equal(universityFit(student, {}, [{ ...course, entry: ['620'] }]), undefined)
-assert.ok(universityFit(student, {}, [{ ...course, funded: false }])!.score < universityFit(student, {}, [course])!.score)
+assert.equal(universityFit(student, {}, courses), undefined)
+assert.equal(universityFit({ ...student, nmtScore: 180 }, {}, courses), undefined)
 const school = { scores: { budget: 180, contract: 150 }, price: 'Інформатика · 50 400 грн/рік · 2026' }
-const fit = (nmtScore: number, maxTuitionEur: number) =>
-  universityFit({ ...student, nmtScore, maxTuitionEur }, school, courses)!.score
+const fit = (nmtScore: number, maxTuitionEur: number, changes: Partial<Preferences> = {}) =>
+  universityFit({ ...student, nmtScore, maxTuitionEur, ...changes }, school, courses)!.score
+assert.equal(universityFit(student, school, courses), undefined)
+const applicant = { ...student, nmtScore: 150 }
+assert.equal(universityFit({ ...applicant, subInterests: ['ua.C4'] }, school, courses), undefined)
+assert.equal(universityFit({ ...applicant, subInterests: ['ua.F3', 'uaTitle:Інша'] }, school, courses), undefined)
+assert.equal(universityFit(applicant, { ...school, archived: true }, courses), undefined)
+assert.equal(universityFit(applicant, school, [{ ...course, entry: ['620'] }]), undefined)
+assert.ok(universityFit(applicant, school, [{ ...course, funded: false }])!.score < fit(150, 0))
+assert.equal(fit(150, 0), fit(150, 0, { schoolGpa: null, subjectGrades: {}, level: 'A1' }))
+assert.equal(fit(150, 0), fit(150, 0, { schoolGpa: 3, subjectGrades: { math: 2 } }))
+assert.equal(fit(140, 0), 46)
+assert.equal(fit(180, 0), 82)
+assert.ok(fit(190, 0) > fit(180, 0))
+assert.equal(fit(200, 0), 100)
+assert.equal(fit(140, 0), fit(140, 0, { schoolGpa: 1, level: 'A1', subjectGrades: {} }))
 assert.ok(fit(120, 0) < fit(180, 0))
 assert.ok(fit(150, 500) < fit(150, 1200))

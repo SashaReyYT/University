@@ -60,7 +60,8 @@ export function Questionnaire() {
     const first = Object.entries(languages)[0]
     if (!first) return move(2)
     const [language, level] = first
-    setStudent({ ...a, targetCountries: countries, language, level, country: countries[0] ?? null, nmtScore: a.nmtScore ?? null } as Preferences)
+    const grades = domestic ? { schoolGpa: null, subjectGrades: {} } : {}
+    setStudent({ ...a, ...grades, targetCountries: countries, language, level, country: countries[0] ?? null, nmtScore: a.nmtScore ?? null } as Preferences)
     setPrevious(undefined)
     window.scrollTo(0, 0)
   }
@@ -85,9 +86,12 @@ export function Questionnaire() {
     const ranges = [`менше ${middle} €`, `від ${middle} €`, `від ${high} €`]
     return <fieldset>
       <legend>{title}</legend>
+      {domestic && key === 'maxTuitionEur' && <label>
+        <input type="checkbox" checked={value === 0} onChange={e => update({ maxTuitionEur: e.target.checked ? 0 : undefined })} /> Тільки бюджет
+      </label>}
       <div className="choices">{['Мінімальний', 'Середній', 'Високий'].map((name, i) =>
         <button type="button" key={name} onClick={() => update({ [key]: amounts[i] })}
-          aria-pressed={value != null && i === Number(value >= middle) + Number(value >= high)}>
+          aria-pressed={value != null && !(domestic && key === 'maxTuitionEur' && value === 0) && i === Number(value >= middle) + Number(value >= high)}>
           {name}<span>{ranges[i]}</span>
         </button>)}</div>
       {number(key, 'Власна сума, €', 0, 9999999999.99)}
@@ -121,10 +125,10 @@ export function Questionnaire() {
       <h1>Підбір програми</h1>
       <div className="wizard">
         <ol>{steps.map((label, i) => <li key={label} className={i <= step ? 'reached' : ''} aria-current={i === step ? 'step' : undefined}>
-          <span>{i + 1}</span>{label}</li>)}</ol>
+          <span>{i + 1}</span>{domestic && i === 4 ? 'НМТ' : label}</li>)}</ol>
         <form onSubmit={submit}>
           <div className="progress">{summary ? 'Анкету заповнено' : `Крок ${step + 1} із ${steps.length}`}</div>
-          <h2 ref={heading} tabIndex={-1}>{questions[step]}</h2>
+          <h2 ref={heading} tabIndex={-1}>{domestic && step === 4 ? 'Який у тебе бал НМТ?' : questions[step]}</h2>
           {step === 0 && <>
             <p>Для школярів з України, які планують вступати після 11 класу.</p>
             <div className="choices">{Object.entries(stages).map(([id, label]) =>
@@ -192,7 +196,11 @@ export function Questionnaire() {
               <p>Число поруч — кількість програм бакалаврату. Якщо обереш спеціальність, покажемо тільки її програми.</p>
             </fieldset>}
           </>}
-          {step === 4 && <>
+          {step === 4 && domestic && <>
+            {number('nmtScore', 'Бал НМТ від 100 до 200', 100, 200)}
+            <p>Без НМТ можна переглянути програми й бали вступу без відсотка відповідності.</p>
+          </>}
+          {step === 4 && !domestic && <>
             <p>Вкажи оцінки за 12-бальною шкалою. НМТ можна пропустити.</p>
             <div className="pair">{number('schoolGpa', 'Середній бал', 1, 12)}{number('nmtScore', 'НМТ (за наявності)', 100, 200)}</div>
             <p>Вкажи оцінку з кожного профільного предмета.</p>

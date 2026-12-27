@@ -96,8 +96,8 @@ export function AnswerSummary({ student: a, options }: { student: Preferences, o
     {code ? <p>{specialties[code]?.name ?? groups[code]}</p>
       : <p>{label('fields', a.field)} · {names(topic?.interests ?? {}, a.subInterests ?? []) || 'Усі спеціальності'}</p>}
     {uaTitle(a.subInterests) && <p>{uaTitle(a.subInterests)}</p>}
-    <p>Середній бал {a.schoolGpa} з 12 · НМТ {a.nmtScore ?? 'не вказано'}</p>
-    {Object.entries(a.subjectGrades ?? {}).filter(([key]) => Object.hasOwn(topic?.subjects ?? {}, key)).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
+    <p>{!code && <>Середній бал {a.schoolGpa} з 12 · </>}НМТ {a.nmtScore ?? 'не вказано'}</p>
+    {!code && Object.entries(a.subjectGrades ?? {}).filter(([key]) => Object.hasOwn(topic?.subjects ?? {}, key)).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
     <p>Навчання до {a.maxTuitionEur} € на рік. Проживання до {a.monthlyLivingBudgetEur} € на місяць.</p>
   </>
 }

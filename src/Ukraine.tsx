@@ -130,7 +130,8 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
   const [params, setParams] = useSearchParams()
   const [expanded, setExpanded] = useState<number>()
   const [filters, setFilters] = useState(false)
-  const [sort, setSort] = useState(student ? 'fit' : 'name')
+  const ranked = student?.nmtScore != null
+  const [sort, setSort] = useState(ranked ? 'fit' : 'name')
   const query = params.get('q') ?? ''
   const region = params.get('region')
   const choice = uaCode(student?.subInterests)
@@ -240,7 +241,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
       <div className="ua-summary">
         <span role="status">{results.length ? <>Закладів <b>{results.length}</b> · Програм <b>{total.toLocaleString('uk-UA')}</b></> : 'Нічого не знайдено. Зміни фільтри.'}</span>
         <select aria-label="Сортування" value={sort} onChange={e => setSort(e.target.value)}>
-          {student && <option value="fit">За відповідністю</option>}
+          {ranked && <option value="fit">За відповідністю</option>}
           <option value="name">За назвою</option>
           <option value="count">За кількістю програм</option>
           <option value="budget">Бюджетний бал за зростанням</option>
@@ -252,7 +253,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
           <thead><tr>
             <th>Заклад освіти</th><th>Програми <small>2025</small></th>
             <th>Бюджет <small>медіана 2026</small></th><th>Контракт <small>медіана 2026</small></th>
-            {student && <th>Відповідність</th>}<th aria-label="Деталі" />
+            {ranked && <th>Відповідність</th>}<th aria-label="Деталі" />
           </tr></thead>
           <tbody>{results.slice(0, limit).map(s => {
             const open = expanded === s.id
@@ -265,12 +266,12 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
                 <td data-label="Програми">{s.matches.length || '—'}</td>
                 <td data-label="Бюджет">{s.scores?.budget?.toLocaleString('uk-UA') ?? '—'}</td>
                 <td data-label="Контракт">{s.scores?.contract?.toLocaleString('uk-UA') ?? '—'}</td>
-                {student && <td className="ua-match" aria-label="Відповідність">{s.fit ? <>
+                {ranked && <td className="ua-match" aria-label="Відповідність">{s.fit ? <>
                   <strong>{s.fit.score}%</strong><span><i style={{ width: s.fit.score + '%' }} /></span>
                 </> : '—'}</td>}
                 <td className="ua-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.7" fill="none"><path d="m5 8 5 5 5-5"/></svg></td>
               </tr>
-              {open && <tr><td className="ua-detail" colSpan={student ? 6 : 5}>
+              {open && <tr><td className="ua-detail" colSpan={ranked ? 6 : 5}>
                 <SchoolDetails school={s} />
               </td></tr>}
             </Fragment>
@@ -278,11 +279,11 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
         </table>
       </div>}
       {limit < results.length && <button className="button" onClick={() => update('limit', String(limit + 12))}>Показати ще</button>}
-      {student && <details className="score-guide">
+      {ranked && <details className="score-guide">
         <summary>Як рахуються відсотки</summary>
-        <p>Профільні предмети дають до 35 балів, середній бал атестата — до 15. Оцінки ділимо на 12.</p>
-        <p>Найвищий вказаний рівень іноземної мови дає від 5 балів за A1 до 30 за C2 з кроком 5. Для програм із позначкою про викладання англійською враховуємо англійську. Це самооцінка, а не вимога вишу.</p>
-        <p>Ще до 10 балів дає НМТ порівняно з медіаною вишу за 2026 рік. Для безкоштовного навчання беремо бюджетну медіану, інакше — контрактну.</p>
+        <p>НМТ дає до 90 балів. Порівнюємо твій результат із медіаною конкурсних балів вишу за 2026 рік. Якщо бюджет на навчання нульовий, беремо медіану бюджету, інакше — контракту.</p>
+        <p>На нашій шкалі 100 балів НМТ дають 0 із 90, медіана вишу — 72, а 200 балів — 90. Між цими точками оцінка зростає рівномірно. Без медіани ставимо риску.</p>
+        <p>Це орієнтир для порівняння вишів. Офіційний конкурсний бал залежить від ваги предметів і може враховувати творчий конкурс.</p>
         <p>До 10 балів дає річний бюджет порівняно з відомою ціною програми за <a href="https://bank.gov.ua/ua/markets/exchangerates?date=27.12.2026" target="_blank" rel="noreferrer">курсом НБУ 27.12.2026</a>. Для нульового бюджету перевіряємо, чи були бюджетні зарахування після школи у 2025 році.</p>
       </details>}
     </main>

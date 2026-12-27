@@ -1,5 +1,4 @@
 import type { Preferences } from './preferences'
-import { levels } from './preferences.ts'
 import { specialties, specialtyId, titleKey, uaCode, uaTitle } from './uaFields.ts'
 
 type Course = { code: string, title: string, degree: string, entry: string[], funded: boolean }
@@ -17,18 +16,14 @@ export function universityFit(student: Preferences, school: School, courses: Cou
   function add(label: string, weight: number, ratio: number) {
     parts.push({ label, weight, percent: Math.round(100 * Math.min(1, Math.max(0, ratio))) })
   }
-  const grades = Object.values(student.subjectGrades)
-  if (grades.length) add('Профільні предмети', 35, grades.reduce((a, b) => a + b, 0) / grades.length / 12)
-  add('Середній бал', 15, student.schoolGpa / 12)
-  const languages = student.languages ?? { [student.language]: student.level }
-  const english = exact.every(p => /англійською мовою навчання|\(англомовна\)/i.test(p.title))
-  const skills = english ? [languages.en] : Object.values(languages)
-  const best = Math.max(0, ...skills.map(level => levels.indexOf(level) + 1))
-  add(english ? 'Англійська мова' : 'Іноземна мова', 30, best / levels.length)
-
-  const median = student.maxTuitionEur === 0 ? school.scores?.budget : school.scores?.contract
-  if (student.nmtScore && median) add('НМТ до медіани вишу', 10, student.nmtScore / median)
-  if (student.maxTuitionEur === 0) {
+  const free = student.maxTuitionEur === 0
+  const median = free ? school.scores?.budget : school.scores?.contract
+  if (student.nmtScore == null || !median || median <= 100) return
+  const ratio = student.nmtScore <= median
+    ? 0.8 * (student.nmtScore - 100) / (median - 100)
+    : 0.8 + 0.2 * (student.nmtScore - median) / (200 - median)
+  add('НМТ · ' + student.nmtScore + ' / медіана ' + median.toLocaleString('uk-UA'), 90, ratio)
+  if (free) {
     add('Зарахування на бюджет у 2025', 10, exact.some(p => p.funded) ? 1 : 0)
   } else if (school.price) {
     const [title, fee] = school.price.split(' · ')

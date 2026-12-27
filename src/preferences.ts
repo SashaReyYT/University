@@ -9,7 +9,7 @@ export type Preferences = {
   languages?: Record<string, typeof levels[number]>
   subInterests?: string[]
   subjectGrades: Record<string, number>
-  schoolGpa: number
+  schoolGpa: number | null
   nmtScore: number | null
   field: string
   country: string | null
@@ -32,6 +32,10 @@ export function hasSubjectGrades({ field, subjectGrades }: Partial<Preferences>)
   })
 }
 
+export function domesticOnly(a: Partial<Preferences>) {
+  return a.targetCountries?.length === 1 && a.targetCountries[0] === 'UA' && a.subInterests?.[0]?.startsWith('ua.') === true
+}
+
 export function readDraft(saved: Draft | null): Draft {
   const empty = { step: 0, answers: {} }
   if (!saved) return empty
@@ -45,7 +49,7 @@ export function readDraft(saved: Draft | null): Draft {
     true,
     languages.length > 0,
     !!a.field && Object.hasOwn(topics, a.field),
-    Number.isFinite(a.schoolGpa) && hasSubjectGrades(a),
+    domesticOnly(a) || (Number.isFinite(a.schoolGpa) && hasSubjectGrades(a)),
     Number.isFinite(a.maxTuitionEur) && Number.isFinite(a.monthlyLivingBudgetEur),
   ]
   if (step > complete.length) return empty

@@ -16,6 +16,9 @@ assert.deepEqual(restore({ ...answers, languages: { uk: 'C2', en: 'B2' } }).answ
 assert.equal(restore({ ...answers, languages: { en: 'invalid' } }).step, 0)
 assert.equal(restore({ ...answers, targetCountries: 'FI' }).step, 0)
 assert.equal(restore({ ...answers, schoolGpa: null }).step, 4)
+const ua = { ...answers, targetCountries: ['UA'], subInterests: ['ua.F3'], schoolGpa: null, subjectGrades: {} }
+assert.equal(restore(ua).step, 6)
+assert.equal(restore({ ...ua, targetCountries: ['UA', 'FI'] }).step, 4)
 for (const subjectGrades of [undefined, {}, { math: 9, english: 10 }, { ...answers.subjectGrades, math: 13 }]) {
   assert.equal(restore({ ...answers, subjectGrades }).step, 4)
 }

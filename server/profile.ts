@@ -27,7 +27,7 @@ export async function loadProfile(ownerId: string): Promise<Preferences | 'outda
   return {
     educationStage: row.educationStage as Preferences['educationStage'],
     field: row.fieldOfStudy!, country: (row.targetCountries as string[])[0] ?? null,
-    schoolGpa: row.schoolGpa!.toNumber(), nmtScore: row.nmtScore,
+    schoolGpa: row.schoolGpa?.toNumber() ?? null, nmtScore: row.nmtScore,
     maxTuitionEur: row.maxTuitionEur!.toNumber(),
     monthlyLivingBudgetEur: row.monthlyLivingBudgetEur!.toNumber(),
     ...skills[0], languages: Object.fromEntries(skills.map(s => [s.language, s.level])),
