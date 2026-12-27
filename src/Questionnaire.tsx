@@ -170,21 +170,21 @@ export function Questionnaire() {
               onChange={e => update(uaChoice(e.target.value || group))}>
               <option value="">{group ? 'Усі спеціальності галузі' : 'Знайди спеціальність за назвою'}</option>
               {codes.filter(id => programCounts[id] && (!group || specialties[id].group === group)).map(id =>
-                <option key={id} value={id}>{specialties[id].name} ({programCounts[id]})</option>)}
+                <option key={id} value={id}>{specialties[id].name} · {programCounts[id]}</option>)}
             </select></label>
-            <p>У дужках — кількість програм після 11 класу за даними ЄДЕБО за 2025 рік.</p>
+            <p>Число біля спеціальності показує кількість програм після 11 класу у 2025 році.</p>
           </>}
           {step === 3 && !domestic && <>
             <label>Напрям навчання<select className="field" name="field" required value={a.field ?? ''}
               onChange={e => update({ field: e.target.value, subInterests: [], subjectGrades: {} })}>
               <option value="">Обери напрям</option>
-              {options.fields.map(f => <option key={f.code} value={f.code}>{f.name} ({count(f.code)})</option>)}
+              {options.fields.map(f => <option key={f.code} value={f.code}>{f.name} · {count(f.code)}</option>)}
             </select></label>
             {topic && <fieldset><legend>Що саме цікавить? Залиш порожнім для всього напряму.</legend>
               <div className="choices">{Object.entries(topic.interests).map(([id, name]) => <label key={id}>
                 <input type="checkbox" checked={interests.includes(id)} onChange={() => update({ subInterests: toggle(interests, id) })} />
-                {name} ({count(a.field!, id)})</label>)}</div>
-              <p>У дужках — кількість програм бакалаврату. Якщо точних збігів немає, покажемо інші програми цього напряму.</p>
+                {name} · {count(a.field!, id)}</label>)}</div>
+              <p>Число поруч — кількість програм бакалаврату. Якщо точних збігів немає, покажемо інші програми цього напряму.</p>
             </fieldset>}
           </>}
           {step === 4 && <>
