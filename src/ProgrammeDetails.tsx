@@ -128,8 +128,8 @@ function Explanation({ fit, rule }: { fit: Fit, rule?: Rule }) {
   }
   return (
     <section className="explanation">
-      <h3>Збіг за анкетою · {fit.score} зі 100 балів</h3>
-      {fit.unassessed > 0 && <p>Ще {fit.unassessed} балів не вдалося оцінити. Це не прогноз вступу.</p>}
+      <h3>Збіг за анкетою · {fit.score}%</h3>
+      {fit.unassessed > 0 && <p>Відсоток розраховано з {100 - fit.unassessed} доступних балів.</p>}
       {!!fit.strengths.length && <div className="positive">
         <strong>Що тобі підходить</strong>
         {fit.strengths.map(text => <p key={text}>{text}</p>)}

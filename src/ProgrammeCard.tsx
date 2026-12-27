@@ -39,8 +39,10 @@ export function ProgrammeCard({ programme }: { programme: Programme }) {
           <div className="fit"><strong>{programme.score}%</strong> збіг</div>
         )}
       </div>
+      {programme.fit?.warnings.some(w => w.kind === 'unmet' && ['language', 'academics'].includes(w.criterion)) &&
+        <p>Є невиконані вимоги до вступу. Переглянь деталі.</p>}
       {!!programme.fit?.unassessed && (
-        <p>Не вдалося оцінити ще {programme.fit.unassessed} зі 100 балів. Переглянь вимоги в деталях.</p>
+        <p>Збіг розраховано з {100 - programme.fit.unassessed} доступних балів.</p>
       )}
       <ul>
         <li>{language ?? 'Мову не вказано'}</li>

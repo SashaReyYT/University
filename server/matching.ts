@@ -1,6 +1,6 @@
 import type { Preferences } from '../src/preferences'
 
-const points = { academics: 45, tuition: 10, living: 5, language: 35, country: 5 }
+const points = { academics: 40, tuition: 10, living: 10, language: 35, country: 5 }
 
 export type Criteria = {
   field: string | null
@@ -20,7 +20,7 @@ type Criterion = 'academics' | 'tuition' | 'living' | 'language' | 'country'
 type Warning = { criterion: Criterion, kind: 'unknown' | 'unmet', message: string }
 
 export function matchProgramme(student: Preferences, programme: Criteria) {
-  if (student.field !== programme.field) return null
+  if (student.field !== programme.field || student.schoolGpa === null || !Object.keys(student.subjectGrades).length) return null
   const warnings: Warning[] = []
   const strengths: string[] = []
   const euros = (n: number) => n.toLocaleString('uk-UA', { maximumFractionDigits: 2 }) + ' €'
@@ -52,7 +52,7 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   }
   const grades = Object.values(student.subjectGrades)
   const average = grades.reduce((sum, value) => sum + value, 0) / grades.length
-  const gradeScore = points.academics * (2 * average + student.schoolGpa) / 36
+  const gradeScore = (25 * average + 15 * student.schoolGpa) / 12
   const academics = warnings.some(w => w.kind === 'unmet') ? 0 : Math.round(gradeScore)
   if (!warnings.length) strengths.push('Твої оцінки відповідають зазначеним академічним порогам.')
 
@@ -85,7 +85,7 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
     strengths.push(`Твій рівень ${skill} відповідає вимозі ${programme.level} або перевищує її.`)
   }
   else {
-    language = Math.round(points.language * (cefr.indexOf(skill) + 1) / (required + 1))
+    language = gap === 1 ? Math.round(points.language / 2) : 0
     unmet('language', `Потрібен рівень ${programme.level}, у тебе ${skill}.`)
   }
 
@@ -97,5 +97,7 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   const uncertain = new Set(warnings.filter(w => w.kind === 'unknown' && w.criterion !== 'academics' && !(w.criterion === 'language' && language)).map(w => w.criterion))
   for (const w of warnings) if (w.kind === 'unmet') uncertain.delete(w.criterion)
   const unassessed = [...uncertain].reduce((sum, key) => sum + points[key], 0)
-  return { score: academics + tuition + living + language + country, breakdown, warnings, strengths, unassessed }
+  const earned = academics + tuition + living + language + country
+  const score = Math.round(100 * earned / (100 - unassessed))
+  return { score, breakdown, warnings, strengths, unassessed }
 }
