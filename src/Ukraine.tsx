@@ -153,12 +153,12 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
       <div className="ua-filters">
         <select className="field" aria-label="Галузь знань" value={group} onChange={e => update('group', e.target.value)}>
           <option value="">Усі галузі</option>
-          {Object.entries(groups).map(([id, name]) => <option key={id} value={id}>{id} · {name}</option>)}
+          {Object.entries(groups).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
         <select className="field" aria-label="Спеціальність" value={code} onChange={e => update('specialty', e.target.value)}>
           <option value="">Усі спеціальності</option>
           {codes.filter(id => !group || specialties[id].group === group).map(id =>
-            <option key={id} value={id}>{id} · {specialties[id].name}</option>)}
+            <option key={id} value={id}>{specialties[id].name} · {id}</option>)}
         </select>
         <select className="field" aria-label="Ступінь" value={degree} onChange={e => update('degree', e.target.value)}>
           <option value="">Усі ступені</option>

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { draftKey, levels, readDraft, stages, type Draft, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
-import { codes, groups, specialties, uaChoice, uaCode } from './uaFields'
+import { codes, examples, groups, specialties, uaChoice, uaCode } from './uaFields'
 import { Catalog } from './Catalog'
 import { AnswerSummary } from './Profile'
 import topics from './interests.json' with { type: 'json' }
@@ -163,14 +163,15 @@ export function Questionnaire() {
             <label>Галузь знань<select className="field" name="group" required value={group}
               onChange={e => update(uaChoice(e.target.value))}>
               <option value="">Обери галузь</option>
-              {Object.entries(groups).map(([id, name]) => <option key={id} value={id}>{id} · {name}</option>)}
+              {Object.entries(groups).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
-            {group && <label>Спеціальність<select className="field" name="specialty" value={code === group ? '' : code}
+            <p>{group ? examples[group] : 'Не знаєш, до якої галузі належить спеціальність? Обери її одразу зі списку нижче.'}</p>
+            <label>Спеціальність<select className="field" name="specialty" value={code === group ? '' : code}
               onChange={e => update(uaChoice(e.target.value || group))}>
-              <option value="">Усі спеціальності галузі</option>
-              {codes.filter(id => specialties[id].group === group && specialties[id].count > 0).map(id =>
-                <option key={id} value={id}>{id} · {specialties[id].name} ({specialties[id].count})</option>)}
-            </select></label>}
+              <option value="">{group ? 'Усі спеціальності галузі' : 'Знайди спеціальність за назвою'}</option>
+              {codes.filter(id => specialties[id].count && (!group || specialties[id].group === group)).map(id =>
+                <option key={id} value={id}>{specialties[id].name} · {id} ({specialties[id].count})</option>)}
+            </select></label>
             <p>У дужках — кількість програм після 11 класу за даними ЄДЕБО за 2025 рік.</p>
           </>}
           {step === 3 && !domestic && <>

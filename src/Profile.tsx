@@ -93,7 +93,7 @@ export function AnswerSummary({ student: a, options }: { student: Preferences, o
     <p>{stages[a.educationStage]}</p>
     <p>{a.targetCountries?.map(c => label('countries', c)).join(', ') || 'Усі країни'}</p>
     <p>{Object.entries(a.languages ?? {}).map(([code, level]) => label('languages', code) + ' ' + level).join(', ')}</p>
-    {code ? <p>{code} · {specialties[code]?.name ?? groups[code]}</p>
+    {code ? <p>{specialties[code] ? specialties[code].name + ' · ' + code : groups[code]}</p>
       : <p>{label('fields', a.field)} · {names(topic?.interests ?? {}, a.subInterests ?? []) || 'Усі спеціальності'}</p>}
     <p>Середній бал {a.schoolGpa} з 12 · НМТ {a.nmtScore ?? 'не вказано'}</p>
     {Object.entries(a.subjectGrades ?? {}).filter(([key]) => Object.hasOwn(topic?.subjects ?? {}, key)).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
