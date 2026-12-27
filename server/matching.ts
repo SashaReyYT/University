@@ -1,6 +1,6 @@
 import type { Preferences } from '../src/preferences'
 
-const points = { academics: 40, tuition: 10, living: 10, language: 35, country: 5 }
+const points = { academics: 50, tuition: 10, living: 5, language: 30, country: 5 }
 
 export type Criteria = {
   field: string | null
@@ -37,12 +37,7 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   } else if (!needsNmt || exam === 'school_grades_only') {
     unknown('academics', `Твій середній бал — ${student.schoolGpa} з 12. Поріг за цією шкалою не опубліковано в каталозі.`)
   }
-  if (needsNmt) {
-    if (minNmt === null || minNmt < 100 || minNmt > 200 || requiresNmt === false) {
-      unknown('academics', 'Не визначено однозначних вимог до НМТ.')
-    } else if (student.nmtScore === null) unknown('academics', 'Немає твого результату НМТ.')
-    else if (student.nmtScore < minNmt) unmet('academics', `Потрібно ${minNmt} балів НМТ, у тебе ${student.nmtScore}.`)
-  }
+  if (needsNmt) unknown('academics', 'Уточни вимогу до НМТ в умовах програми. Результат НМТ не входить у цей рейтинг.')
   if (exam && !['none', 'school_grades_only', 'nmt_required'].includes(exam)) {
     unknown('academics', exam === 'sat_act_accepted' ? 'Звір результат SAT або ACT з умовами нижче.'
       : exam === 'math_english' ? 'Перевір вимоги до тестів із математики й англійської.'
@@ -52,8 +47,10 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   }
   const grades = Object.values(student.subjectGrades)
   const average = grades.reduce((sum, value) => sum + value, 0) / grades.length
-  const gradeScore = (25 * average + 15 * student.schoolGpa) / 12
-  const academics = warnings.some(w => w.kind === 'unmet') ? 0 : Math.round(gradeScore)
+  const eligible = !warnings.some(w => w.kind === 'unmet')
+  const subjects = eligible ? Math.round(30 * average / 12) : 0
+  const gpa = eligible ? Math.round(20 * student.schoolGpa / 12) : 0
+  const academics = subjects + gpa
   if (!warnings.length) strengths.push('Твої оцінки відповідають зазначеним академічним порогам.')
 
   function budget(key: 'tuition' | 'living', cost: number | null, limit: number) {
@@ -99,5 +96,5 @@ export function matchProgramme(student: Preferences, programme: Criteria) {
   const unassessed = [...uncertain].reduce((sum, key) => sum + points[key], 0)
   const earned = academics + tuition + living + language + country
   const score = Math.round(100 * earned / (100 - unassessed))
-  return { score, breakdown, warnings, strengths, unassessed }
+  return { score, breakdown, subjects, gpa, warnings, strengths, unassessed }
 }

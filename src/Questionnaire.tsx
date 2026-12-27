@@ -61,7 +61,7 @@ export function Questionnaire() {
     if (!first) return move(2)
     const [language, level] = first
     const grades = domestic ? { schoolGpa: null, subjectGrades: {} } : {}
-    setStudent({ ...a, ...grades, targetCountries: countries, language, level, country: countries[0] ?? null, nmtScore: a.nmtScore ?? null } as Preferences)
+    setStudent({ ...a, ...grades, targetCountries: countries, language, level, country: countries[0] ?? null, nmtScore: domestic ? a.nmtScore ?? null : null } as Preferences)
     setPrevious(undefined)
     window.scrollTo(0, 0)
   }
@@ -201,8 +201,8 @@ export function Questionnaire() {
             <p>Без НМТ можна переглянути програми й бали вступу без відсотка відповідності.</p>
           </>}
           {step === 4 && !domestic && <>
-            <p>Вкажи оцінки за 12-бальною шкалою. НМТ можна пропустити.</p>
-            <div className="pair">{number('schoolGpa', 'Середній бал', 1, 12)}{number('nmtScore', 'НМТ (за наявності)', 100, 200)}</div>
+            <p>Вкажи оцінки за 12-бальною шкалою. Профільні предмети дають до 30 балів, середній бал — до 20.</p>
+            {number('schoolGpa', 'Середній бал', 1, 12)}
             <p>Вкажи оцінку з кожного профільного предмета.</p>
             <div className="pair">{Object.entries(topic?.subjects ?? {}).map(([id, name]) =>
               <div key={id}>{number(id, name, 1, 12, true)}</div>)}</div>

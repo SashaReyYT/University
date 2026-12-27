@@ -120,7 +120,7 @@ function Information({ info }: { info: ProgrammeInfo }) {
 type Fit = NonNullable<ReturnType<typeof import('../server/matching').matchProgramme>>
 
 function Explanation({ fit, rule }: { fit: Fit, rule?: Rule }) {
-  const labels = { academics: 'Освіта й іспити', tuition: 'Навчання', living: 'Проживання', language: 'Мова', country: 'Країна' }
+  const labels = { tuition: 'Навчання', living: 'Проживання', language: 'Мова', country: 'Країна' }
   const groups = {
     required: 'Невиконані вимоги',
     unknown: 'Потрібно уточнити',
@@ -149,9 +149,13 @@ function Explanation({ fit, rule }: { fit: Fit, rule?: Rule }) {
       })}
       <details>
         <summary>Як нараховано бали</summary>
-        <dl>{Object.entries(labels).map(([key, label]) => (
-          <div key={key}><dt>{label}</dt><dd>{fit.breakdown[key as keyof typeof labels]}</dd></div>
-        ))}</dl>
+        <dl>
+          <div><dt>Профільні предмети</dt><dd>{fit.subjects} з 30</dd></div>
+          <div><dt>Середній бал</dt><dd>{fit.gpa} з 20</dd></div>
+          {Object.entries(labels).map(([key, label]) => (
+            <div key={key}><dt>{label}</dt><dd>{fit.breakdown[key as keyof typeof labels]}</dd></div>
+          ))}
+        </dl>
       </details>
     </section>
   )
