@@ -1,14 +1,15 @@
-import { lazy, useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { draftKey, levels, readDraft, stages, type Draft, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
-import { codes, examples, groups, programCounts, specialties, uaChoice, uaCode } from './uaFields'
+import { codes, examples, groups, programCounts, specialties, uaChoice, uaCode, uaTitle } from './uaFields'
 import { Catalog } from './Catalog'
 import { AnswerSummary } from './Profile'
 import topics from './interests.json' with { type: 'json' }
 import './questionnaire.css'
 
+const UaProgram = lazy(() => import('./UaProgram'))
 const Ukraine = lazy(() => import('./Ukraine'))
 const steps = ['Клас', 'Країни', 'Мови', 'Напрям', 'Оцінки', 'Бюджет']
 const questions = [
@@ -172,6 +173,10 @@ export function Questionnaire() {
               {codes.filter(id => programCounts[id] && (!group || specialties[id].group === group)).map(id =>
                 <option key={id} value={id}>{specialties[id].name} · {programCounts[id]}</option>)}
             </select></label>
+            {specialties[code] && <Suspense fallback={null}>
+              <UaProgram code={code} value={uaTitle(interests)} onChange={title =>
+                update({ subInterests: title ? ['ua.' + code, 'uaTitle:' + title] : ['ua.' + code] })} />
+            </Suspense>}
             <p>Число біля спеціальності показує кількість програм після 11 класу у 2025 році.</p>
           </>}
           {step === 3 && !domestic && <>
@@ -184,13 +189,13 @@ export function Questionnaire() {
               <div className="choices">{Object.entries(topic.interests).map(([id, name]) => <label key={id}>
                 <input type="checkbox" checked={interests.includes(id)} onChange={() => update({ subInterests: toggle(interests, id) })} />
                 {name} · {count(a.field!, id)}</label>)}</div>
-              <p>Число поруч — кількість програм бакалаврату. Якщо точних збігів немає, покажемо інші програми цього напряму.</p>
+              <p>Число поруч — кількість програм бакалаврату. Якщо обереш спеціальність, покажемо тільки її програми.</p>
             </fieldset>}
           </>}
           {step === 4 && <>
             <p>Вкажи оцінки за 12-бальною шкалою. НМТ можна пропустити.</p>
             <div className="pair">{number('schoolGpa', 'Середній бал', 1, 12)}{number('nmtScore', 'НМТ (за наявності)', 100, 200)}</div>
-            <p>Вкажи оцінку з кожного профільного предмета. Ці оцінки не змінюють відсоток збігу.</p>
+            <p>Вкажи оцінку з кожного профільного предмета.</p>
             <div className="pair">{Object.entries(topic?.subjects ?? {}).map(([id, name]) =>
               <div key={id}>{number(id, name, 1, 12, true)}</div>)}</div>
           </>}

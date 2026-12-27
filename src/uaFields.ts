@@ -62,3 +62,11 @@ export function uaCode(interests?: string[]) {
   const value = interests?.[0]
   return value?.startsWith('ua.') ? specialtyId(value.slice(3)) : ''
 }
+
+export function uaTitle(interests?: string[]) {
+  return interests?.find(value => value.startsWith('uaTitle:'))?.slice(8) ?? ''
+}
+
+export function titleKey(title: string) {
+  return title.toLowerCase().replace(/['’ʼ`]/g, '').trim()
+}

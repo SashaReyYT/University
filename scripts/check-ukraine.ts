@@ -47,7 +47,7 @@ console.log({ total, archived, covered, specialties: counts.size })
 const student: Preferences = {
   educationStage: 'grade_11', field: 'computer_science', country: 'UA', subInterests: ['ua.F3'],
   schoolGpa: 12, subjectGrades: { math: 12, english: 12, informatics: 12 }, nmtScore: null,
-  language: 'en', level: 'B2', maxTuitionEur: 0, monthlyLivingBudgetEur: 500,
+  language: 'en', level: 'C2', maxTuitionEur: 0, monthlyLivingBudgetEur: 500,
 }
 const course = { code: 'F3', degree: '1', title: 'Інформатика', entry: ['40'], funded: true }
 const courses = Array(5).fill(course)
@@ -55,7 +55,9 @@ const score = (changes: Partial<Preferences>) => universityFit({ ...student, ...
 assert.equal(score({}), 100)
 assert.ok(score({ schoolGpa: 6 }) < 100)
 assert.ok(score({ subjectGrades: { math: 5, english: 10, informatics: 12 } }) < 100)
-assert.ok(score({ subInterests: ['ua.C4'] }) < score({ subInterests: ['ua.F2'] }))
+assert.ok(score({ level: 'A2' }) < score({ level: 'B2' }))
+assert.equal(universityFit({ ...student, subInterests: ['ua.C4'] }, {}, courses), undefined)
+assert.equal(universityFit({ ...student, subInterests: ['ua.F3', 'uaTitle:Інша'] }, {}, courses), undefined)
 assert.equal(universityFit(student, { archived: true }, courses), undefined)
 assert.equal(universityFit(student, {}, [{ ...course, entry: ['620'] }]), undefined)
 assert.ok(universityFit(student, {}, [{ ...course, funded: false }])!.score < universityFit(student, {}, [course])!.score)

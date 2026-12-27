@@ -9,7 +9,7 @@ const preferences = z.strictObject({
   educationStage: z.enum(Object.keys(stages) as Preferences['educationStage'][]),
   targetCountries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(60).optional(),
   languages: z.record(z.string().regex(/^[a-z]{2,3}$/), z.enum(levels)).optional(),
-  subInterests: z.array(key).max(30).optional(),
+  subInterests: z.array(z.union([key, z.string().startsWith('uaTitle:').max(320)])).max(30).optional(),
   subjectGrades: z.record(key, grade),
   schoolGpa: grade,
   nmtScore: z.int().min(100).max(200).nullable().default(null),

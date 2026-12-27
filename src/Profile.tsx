@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { privateRequest, useUser } from './session'
 import { draftKey, stages, type Preferences } from './preferences'
-import { groups, specialties, uaCode } from './uaFields'
+import { groups, specialties, uaCode, uaTitle } from './uaFields'
 import topics from './interests.json' with { type: 'json' }
 import type { FilterOptions } from '../server/programmes'
 import { useOptions } from './useOptions'
@@ -95,6 +95,7 @@ export function AnswerSummary({ student: a, options }: { student: Preferences, o
     <p>{Object.entries(a.languages ?? {}).map(([code, level]) => label('languages', code) + ' ' + level).join(', ')}</p>
     {code ? <p>{specialties[code]?.name ?? groups[code]}</p>
       : <p>{label('fields', a.field)} · {names(topic?.interests ?? {}, a.subInterests ?? []) || 'Усі спеціальності'}</p>}
+    {uaTitle(a.subInterests) && <p>{uaTitle(a.subInterests)}</p>}
     <p>Середній бал {a.schoolGpa} з 12 · НМТ {a.nmtScore ?? 'не вказано'}</p>
     {Object.entries(a.subjectGrades ?? {}).filter(([key]) => Object.hasOwn(topic?.subjects ?? {}, key)).map(([id, grade]) => <p key={id}>{names(topic?.subjects ?? {}, [id])} — {grade}</p>)}
     <p>Навчання до {a.maxTuitionEur} € на рік. Проживання до {a.monthlyLivingBudgetEur} € на місяць.</p>

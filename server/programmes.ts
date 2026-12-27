@@ -146,8 +146,7 @@ export async function listProgrammes(
   ], { isolationLevel: 'RepeatableRead' })
   const interests = student?.subInterests
   const exact = interests?.length ? rows.filter(row => row.subField && interests.includes(row.subField)) : rows
-  const related = !exact.length && rows.length > 0
-  const results = (related ? rows : exact).map(row => {
+  const results = exact.map(row => {
     const { id, title, durationMonths, language, name, city, amount, currency, year } = row
     const fit = student ? matchProgramme(student, {
       field: row.field, country: row.country, language: row.languageCode, level: row.level,
@@ -165,7 +164,7 @@ export async function listProgrammes(
   if (sort === 'match') results.sort((a, b) => b.score! - a.score!)
   const total = counts?.[0].total ?? results.length
   const items = student ? results.slice(offset, offset + pageSize) : results
-  return { total, items, related, hasMore: offset + items.length < total }
+  return { total, items, hasMore: offset + items.length < total }
 }
 
 export type ProgrammePage = Awaited<ReturnType<typeof listProgrammes>>

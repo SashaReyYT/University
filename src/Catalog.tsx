@@ -121,7 +121,6 @@ function Results({ params, onReset, student }: { params: string, onReset?: () =>
         {state === 'loading' ? 'Завантажуємо програми…' :
           result && `Показано ${result.items.length} із ${result.total}`}
       </p>
-      {result?.related && <p>За цими умовами немає точних збігів за спеціальністю. Нижче — інші програми обраного напряму.</p>}
       {result?.items.map(item => <ProgrammeCard key={item.id} programme={item} />)}
       {state === 'error' && (
         <div role="alert">
@@ -133,7 +132,7 @@ function Results({ params, onReset, student }: { params: string, onReset?: () =>
         onReset ? <>
           <p>Нічого не знайдено.</p>
           <button className="button" onClick={onReset}>Скинути пошук і фільтри</button>
-        </> : <p>{student ? 'За цим напрямом ще немає перевірених програм бакалаврату. Зміни напрям в анкеті.'
+        </> : <p>{student ? 'Для твого вибору немає точних збігів. Можна змінити спеціальність в анкеті.'
           : 'У каталозі ще немає опублікованих програм.'}</p>
       )}
       {state === 'ready' && result?.hasMore && (

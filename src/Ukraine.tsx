@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { Preferences } from './preferences'
 import { SaveProfile } from './Profile'
-import { codes, groups, specialties, specialtyId, uaCode } from './uaFields'
+import { codes, groups, specialties, specialtyId, titleKey, uaCode, uaTitle } from './uaFields'
 import { universityFit } from './uaFit'
 import data from './uaPrograms.json'
 import schools from './ukraine.json'
@@ -54,13 +54,15 @@ const sumyNames: Record<string, string> = {
   'I7.01': 'Фізична терапія',
 }
 
-function SumyScores() {
+function SumyScores({ selected }: { selected: Set<string> }) {
+  const rows = sumy.filter(([id]) => selected.has(id.split('.')[0]))
+  if (!rows.length) return null
   return <details>
     <summary>СумДУ · мінімуми за спеціальностями</summary>
     <p>Денний бакалаврат, бюджет на загальних умовах. Риска означає, що бала немає.</p>
     <table className="subjects">
       <thead><tr><th>Спеціальність</th><th>Бюджет</th><th>Контракт</th></tr></thead>
-      <tbody>{sumy.map(([code, budget, contract]) =>
+      <tbody>{rows.map(([code, budget, contract]) =>
         <tr key={code}><th>{sumyNames[code] ?? specialties[code].name}</th><td>{budget}</td><td>{contract}</td></tr>)}</tbody>
     </table>
     <a href="https://vstup.sumdu.edu.ua/vstup-u-tsyfrakh/" target="_blank" rel="noreferrer">Зведення СумДУ від 16.12.2026 ↗</a>
@@ -89,9 +91,11 @@ const index = all.map(s => ({
   || Number(!!b.courses.length) - Number(!!a.courses.length) || a.name.localeCompare(b.name, 'uk'))
 
 type IndexedSchool = typeof index[number]
-type Result = IndexedSchool & { matches: IndexedSchool['courses'], fit: ReturnType<typeof universityFit> }
+type Result = IndexedSchool & { showPrice: boolean, matches: IndexedSchool['courses'], fit: ReturnType<typeof universityFit> }
 
 function SchoolDetails({ school: s }: { school: Result }) {
+  const selected = new Set(s.matches.map(p => specialtyId(p.code)))
+  const fields = s.fields.filter(name => s.matches.some(p => specialties[p.code].name === name))
   return <>
     {s.fit && <div className="ua-breakdown">
       <h2>Відповідність анкеті · {s.fit.score}%</h2>
@@ -111,9 +115,9 @@ function SchoolDetails({ school: s }: { school: Result }) {
       </li>)}</ul>
     </details> : <p>У відкритих даних за 2025 рік немає назв програм цього закладу.</p>}
     <Admission scores={s.scores} />
-    {s.id === 168 && <SumyScores />}
-    {s.price && <p className="deadline"><a href={s.source} target="_blank" rel="noreferrer">{s.price} ↗</a></p>}
-    {!!s.fields.length && <Subjects fields={s.fields} />}
+    {s.id === 168 && <SumyScores selected={selected} />}
+    {s.showPrice && <p className="deadline"><a href={s.source} target="_blank" rel="noreferrer">{s.price} ↗</a></p>}
+    {!!fields.length && <Subjects fields={fields} />}
     <div className="directory-tools">
       {s.admission && <a href={s.admission} target="_blank" rel="noreferrer">Вступникам ↗</a>}
       {s.site && <a href={'https://' + s.site} target="_blank" rel="noreferrer">Сайт закладу ↗</a>}
@@ -129,24 +133,29 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
   const [sort, setSort] = useState(student ? 'fit' : 'name')
   const query = params.get('q') ?? ''
   const region = params.get('region')
-  const choice = params.has('all') ? '' : uaCode(student?.subInterests)
-  const reset: Record<string, string> = student ? { all: '1' } : onBack ? { ua: '1' } : {}
-  const group = params.get('group') ?? specialties[choice]?.group ?? choice
-  const code = specialtyId(params.get('specialty') ?? (specialties[choice] ? choice : ''))
+  const choice = uaCode(student?.subInterests)
+  const title = uaTitle(student?.subInterests)
+  const reset: Record<string, string> = onBack ? { ua: '1' } : {}
+  const group = specialties[choice]?.group ?? (choice || params.get('group') || '')
+  const code = specialties[choice] ? choice : specialtyId(params.get('specialty') ?? '')
   const degree = params.get('degree') ?? (params.has('bachelor') ? '1' : '')
-  const basis = params.get('basis') ?? (choice || params.has('bachelor') ? '40' : '')
+  const basis = choice ? '40' : params.get('basis') ?? (params.has('bachelor') ? '40' : '')
   const words = normalize(query.trim()).split(/\s+/).filter(Boolean)
   const limit = Math.max(12, Number(params.get('limit')) || 12)
   const results: Result[] = index.flatMap(s => {
     if ((s.archived && !params.has('archive')) || (region && region !== s.region)
-      || (params.has('fee') && !s.price) || (params.has('scores') && !s.scores)) return []
+      || (params.has('scores') && !s.scores)) return []
     const terms = words.filter(word => !s.text.includes(word))
     const matches = s.courses.filter(p => (!degree || degree === p.degree) && (!basis || p.entry.includes(basis))
       && (!group || specialties[p.code].group === group) && (!code || code === specialtyId(p.code))
+      && (!title || titleKey(p.title) === titleKey(title))
       && terms.every(term => p.text.includes(term)))
     if (!matches.length && (terms.length || degree || basis || group || code)) return []
-    const fit = student && universityFit(student, s, s.courses)
-    return [{ ...s, matches, fit }]
+    const pricedTitle = titleKey(s.price?.split(' · ')[0] ?? '')
+    const showPrice = !!s.price && (!student || matches.some(p => p.degree === '1' && titleKey(p.title) === pricedTitle))
+    if (params.has('fee') && !showPrice) return []
+    const fit = student && universityFit(student, s, matches)
+    return [{ ...s, matches, fit, showPrice }]
   })
   results.sort((a, b) => {
     if (a.archived !== b.archived) return a.archived ? 1 : -1
@@ -162,12 +171,6 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
     if (key !== 'limit') setExpanded(undefined)
     const next = new URLSearchParams(params)
     next.delete('limit')
-    if (choice) {
-      next.set('all', '1')
-      if (group) next.set('group', group)
-      if (code) next.set('specialty', code)
-      if (basis) next.set('basis', basis)
-    }
     if (key === 'group') next.delete('specialty')
     if (key === 'degree' || key === 'basis') next.delete('bachelor')
     if (value) next.set(key, value)
@@ -204,11 +207,11 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
       </div>
       <section id="ua-filters" hidden={!filters}>
         <div className="ua-filters">
-          <select className="field" aria-label="Галузь знань" value={group} onChange={e => update('group', e.target.value)}>
+          <select className="field" aria-label="Галузь знань" disabled={!!choice} value={group} onChange={e => update('group', e.target.value)}>
             <option value="">Усі галузі</option>
             {Object.entries(groups).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <select className="field" aria-label="Спеціальність" value={code} onChange={e => update('specialty', e.target.value)}>
+          <select className="field" aria-label="Спеціальність" disabled={!!specialties[choice]} value={code} onChange={e => update('specialty', e.target.value)}>
             <option value="">Усі спеціальності</option>
             {codes.filter(id => !group || specialties[id].group === group).map(id =>
               <option key={id} value={id}>{specialties[id].name}</option>)}
@@ -217,7 +220,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
             <option value="">Усі ступені</option>
             {Object.entries(degrees).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <select className="field" aria-label="Основа вступу" value={basis} onChange={e => update('basis', e.target.value)}>
+          <select className="field" aria-label="Основа вступу" disabled={!!choice} value={basis} onChange={e => update('basis', e.target.value)}>
             <option value="">Усі основи вступу</option>
             {Object.entries(bases).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
@@ -229,10 +232,10 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
         </div>
       </section>
       {filtered && <div className="ua-active">
-        {[specialties[code]?.name ?? groups[group], degrees[degree], bases[basis], params.has('archive') && 'З архівом',
+        {[title || specialties[code]?.name || groups[group], degrees[degree], bases[basis], params.has('archive') && 'З архівом',
           params.has('fee') && 'З ціною', params.has('scores') && 'З балами'].filter(Boolean).map(label =>
           <span key={String(label)}>{label}</span>)}
-        <button className="reset" onClick={() => { setParams(reset); setExpanded(undefined) }}>Скинути</button>
+        {params.size > Object.keys(reset).length && <button className="reset" onClick={() => { setParams(reset); setExpanded(undefined) }}>Скинути</button>}
       </div>}
       <div className="ua-summary">
         <span role="status">{results.length ? <>Закладів <b>{results.length}</b> · Програм <b>{total.toLocaleString('uk-UA')}</b></> : 'Нічого не знайдено. Зміни фільтри.'}</span>
@@ -277,11 +280,10 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
       {limit < results.length && <button className="button" onClick={() => update('limit', String(limit + 12))}>Показати ще</button>}
       {student && <details className="score-guide">
         <summary>Як рахуються відсотки</summary>
-        <p>За збіг спеціальності або обраної галузі нараховуємо 25 балів. Якщо збігається лише галузь, даємо половину. Кожна відповідна програма після школи додає 2 бали, максимум 10. Ще до 10 балів дає частка програм галузі серед усіх програм вишу після школи.</p>
-        <p>Середній бал атестата дає до 10 балів, середнє за профільними предметами — до 15. Обидві оцінки ділимо на 12.</p>
-        <p>Ще до 15 балів дає НМТ порівняно з медіаною вишу за 2026 рік. Для безкоштовного навчання беремо бюджетну медіану, інакше — контрактну.</p>
-        <p>До 15 балів дає річний бюджет порівняно з відомою ціною програми за <a href="https://bank.gov.ua/ua/markets/exchangerates?date=27.12.2026" target="_blank" rel="noreferrer">курсом НБУ 27.12.2026</a>. Для нульового бюджету перевіряємо, чи були бюджетні зарахування після школи у 2025 році.</p>
-        <p>Країна та етап навчання визначають перелік програм. Мовні вимоги й витрати на проживання не оцінюємо через брак даних.</p>
+        <p>Профільні предмети дають до 35 балів, середній бал атестата — до 15. Оцінки ділимо на 12.</p>
+        <p>Найвищий вказаний рівень іноземної мови дає від 5 балів за A1 до 30 за C2 з кроком 5. Для програм із позначкою про викладання англійською враховуємо англійську. Це самооцінка, а не вимога вишу.</p>
+        <p>Ще до 10 балів дає НМТ порівняно з медіаною вишу за 2026 рік. Для безкоштовного навчання беремо бюджетну медіану, інакше — контрактну.</p>
+        <p>До 10 балів дає річний бюджет порівняно з відомою ціною програми за <a href="https://bank.gov.ua/ua/markets/exchangerates?date=27.12.2026" target="_blank" rel="noreferrer">курсом НБУ 27.12.2026</a>. Для нульового бюджету перевіряємо, чи були бюджетні зарахування після школи у 2025 році.</p>
       </details>}
     </main>
   )
