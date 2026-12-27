@@ -27,7 +27,7 @@ export async function filterOptions(questionnaire = false, bachelor = false) {
   const [countries, fields, languages, specialties, universities, stats] = await Promise.all([
     db.country.findMany({ ...options, where: { universities: { some: { programs } } } }),
     db.field.findMany({ ...options, where: undergraduate ? {} : { programs } }),
-    db.language.findMany({ ...options, where: questionnaire ? {} : { programs } }),
+    db.language.findMany({ ...options, where: questionnaire ? { code: { not: 'uk' } } : { programs } }),
     undergraduate ? db.program.groupBy({ by: ['fieldOfStudy', 'subField'], where: programs.some, _count: true }) : [],
     questionnaire ? [] : db.university.findMany({
       where: { programs }, orderBy: options.orderBy,

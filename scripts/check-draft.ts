@@ -11,6 +11,8 @@ const answers = {
 assert.equal(readDraft(null).step, 0)
 assert.equal(restore({}).step, 0)
 assert.equal(restore(student).step, 2)
+assert.equal(restore({ ...answers, languages: { uk: 'C2' } }).step, 2)
+assert.deepEqual(restore({ ...answers, languages: { uk: 'C2', en: 'B2' } }).answers, answers)
 assert.equal(restore({ ...answers, languages: { en: 'invalid' } }).step, 0)
 assert.equal(restore({ ...answers, targetCountries: 'FI' }).step, 0)
 assert.equal(restore({ ...answers, schoolGpa: null }).step, 4)

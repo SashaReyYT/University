@@ -38,7 +38,7 @@ export function readDraft(saved: Draft | null): Draft {
   const { step, answers: a } = saved
   if (!a || typeof a !== 'object' || Array.isArray(a) || !Number.isInteger(step) || step < 0) return empty
   if ([a.targetCountries, a.subInterests].some(list => list != null && !Array.isArray(list))) return empty
-  const languages = Object.entries(a.languages ?? {})
+  const languages = Object.entries(a.languages ?? {}).filter(([code]) => code !== 'uk')
   if (languages.some(([code, level]) => !/^[a-z]{2,3}$/.test(code) || !levels.includes(level))) return empty
   const complete = [
     !!a.educationStage && Object.hasOwn(stages, a.educationStage),
@@ -50,5 +50,5 @@ export function readDraft(saved: Draft | null): Draft {
   ]
   if (step > complete.length) return empty
   const missing = complete.slice(0, step).indexOf(false)
-  return { step: missing < 0 ? step : missing, answers: a }
+  return { step: missing < 0 ? step : missing, answers: a.languages ? { ...a, languages: Object.fromEntries(languages) } : a }
 }
