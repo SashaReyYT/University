@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import schools from '../src/ukraine.json' with { type: 'json' }
 import data from '../src/uaPrograms.json' with { type: 'json' }
 import stats from '../src/uaStats.json' with { type: 'json' }
-import { codes, groups, specialties, uaChoice, uaCode } from '../src/uaFields.ts'
+import { codes, groups, programCounts, specialties, specialtyId, uaChoice, uaCode } from '../src/uaFields.ts'
 import topics from '../src/interests.json' with { type: 'json' }
 
 const active = new Set(schools.map(s => s.id))
@@ -29,13 +29,15 @@ for (const [id, rows] of Object.entries(data.programs)) {
 assert.equal(total, stats.programs)
 assert.equal(archived, stats.archivedPrograms)
 assert.equal(covered, stats.withPrograms)
-for (const code of codes) {
+assert.equal(new Set(codes.map(code => specialties[code].name)).size, codes.length)
+assert.equal(Object.values(programCounts).reduce((a, b) => a + b), [...counts.values()].reduce((a, b) => a + b))
+for (const code of Object.keys(specialties)) {
   assert.equal(specialties[code].count, counts.get(code) ?? 0, code)
   assert.ok(groups[specialties[code].group])
 }
 for (const code of [...Object.keys(groups), ...counts.keys()]) {
   const choice = uaChoice(code)
   assert.ok(Object.hasOwn(topics, choice.field), code)
-  assert.equal(uaCode(choice.subInterests), code)
+  assert.equal(uaCode(choice.subInterests), specialtyId(code))
 }
 console.log({ total, archived, covered, specialties: counts.size })

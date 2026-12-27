@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import type { Preferences } from './preferences'
 import { SaveProfile } from './Profile'
-import { codes, groups, specialties, uaCode } from './uaFields'
+import { codes, groups, specialties, specialtyId, uaCode } from './uaFields'
 import stats from './uaStats.json'
 import data from './uaPrograms.json'
 import schools from './ukraine.json'
@@ -30,9 +30,9 @@ function Subjects({ fields }: { fields: string[] }) {
     <table className="subjects">
       <thead><tr><th>Спеціальність</th><th>Бюджет</th><th>Контракт</th></tr></thead>
       <tbody>{fields.map(field => {
-        const [code, budget, contract] = data[field] ?? []
+        const [, budget, contract] = data[field] ?? []
         return <tr key={field}>
-          <th>{code} {field}</th>
+          <th>{field}</th>
           <td>{budget?.toLocaleString('uk-UA') ?? '—'}</td>
           <td>{contract?.toLocaleString('uk-UA') ?? '—'}</td>
         </tr>
@@ -42,14 +42,25 @@ function Subjects({ fields }: { fields: string[] }) {
   </details>
 }
 
+const sumyNames: Record<string, string> = {
+  'A4.021': 'Англійська мова та зарубіжна література',
+  'B11.041': 'Германські мови та переклад (англійська)',
+  'C1.01': 'Економіка',
+  'G4.02': 'Теплоенергетика',
+  'G11.01': 'Верстати та інструменти',
+  'G11.03': 'Технологічні машини та обладнання',
+  'I5.01': 'Медсестринство',
+  'I7.01': 'Фізична терапія',
+}
+
 function SumyScores() {
   return <details>
     <summary>СумДУ · мінімуми за спеціальностями</summary>
     <p>Денний бакалаврат, бюджет на загальних умовах. Риска означає, що бала немає.</p>
-    <table>
-      <thead><tr><th>Код</th><th>Бюджет</th><th>Контракт</th></tr></thead>
+    <table className="subjects">
+      <thead><tr><th>Спеціальність</th><th>Бюджет</th><th>Контракт</th></tr></thead>
       <tbody>{sumy.map(([code, budget, contract]) =>
-        <tr key={code}><th>{code}</th><td>{budget}</td><td>{contract}</td></tr>)}</tbody>
+        <tr key={code}><th>{sumyNames[code] ?? specialties[code].name}</th><td>{budget}</td><td>{contract}</td></tr>)}</tbody>
     </table>
     <a href="https://vstup.sumdu.edu.ua/vstup-u-tsyfrakh/" target="_blank" rel="noreferrer">Зведення СумДУ від 16.12.2026 ↗</a>
   </details>
@@ -83,7 +94,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
   const choice = params.has('all') ? '' : uaCode(student?.subInterests)
   const reset: Record<string, string> = student ? { all: '1' } : onBack ? { ua: '1' } : {}
   const group = params.get('group') ?? specialties[choice]?.group ?? choice
-  const code = params.get('specialty') ?? (specialties[choice] ? choice : '')
+  const code = specialtyId(params.get('specialty') ?? (specialties[choice] ? choice : ''))
   const degree = params.get('degree') ?? (params.has('bachelor') ? '1' : '')
   const basis = params.get('basis') ?? (choice || params.has('bachelor') ? '40' : '')
   const words = normalize(query.trim()).split(/\s+/).filter(Boolean)
@@ -93,7 +104,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
       || (params.has('fee') && !s.price) || (params.has('scores') && !s.scores)) return []
     const terms = words.filter(word => !s.text.includes(word))
     const matches = s.courses.filter(p => (!degree || degree === p.degree) && (!basis || p.entry.includes(basis))
-      && (!group || specialties[p.code].group === group) && (!code || code === p.code)
+      && (!group || specialties[p.code].group === group) && (!code || code === specialtyId(p.code))
       && terms.every(term => p.text.includes(term)))
     if (!matches.length && (terms.length || degree || basis || group || code)) return []
     return [{ ...s, matches }]
@@ -144,7 +155,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
       </details>
       <div className="catalog-tools">
         <input className="field" type="search" value={query} maxLength={200} onChange={e => update('q', e.target.value)}
-          aria-label="Пошук вишів" placeholder="Виш, місто, програма чи код" />
+          aria-label="Пошук вишів" placeholder="Виш, місто або програма" />
         <select className="field" aria-label="Регіон" value={region ?? ''} onChange={e => update('region', e.target.value)}>
           <option value="">Усі регіони</option>
           {regions.map(r => <option key={r} value={r}>{r === 'Київ' ? 'м. Київ' : r + ' область'}</option>)}
@@ -158,7 +169,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
         <select className="field" aria-label="Спеціальність" value={code} onChange={e => update('specialty', e.target.value)}>
           <option value="">Усі спеціальності</option>
           {codes.filter(id => !group || specialties[id].group === group).map(id =>
-            <option key={id} value={id}>{specialties[id].name} · {id}</option>)}
+            <option key={id} value={id}>{specialties[id].name}</option>)}
         </select>
         <select className="field" aria-label="Ступінь" value={degree} onChange={e => update('degree', e.target.value)}>
           <option value="">Усі ступені</option>
@@ -185,7 +196,7 @@ export default function Ukraine({ student, onEdit, onBack }: { student?: Prefere
             <summary>Освітні програми 2025 ({s.matches.length})</summary>
             <ul className="ua-programs">{s.matches.map(p => <li key={[p.degree, p.code, p.title].join('-')}>
               <strong>{p.title}</strong>
-              <div>{degrees[p.degree]} · {p.code} {specialties[p.code].name}</div>
+              <div>{degrees[p.degree]} · {specialties[p.code].name}</div>
               <div>Основа вступу — {p.entry.map(id => bases[id]).join(', ')}</div>
             </li>)}</ul>
           </details> : <p>У відкритих даних за 2025 рік немає назв програм цього закладу.</p>}

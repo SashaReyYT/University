@@ -29,8 +29,18 @@ export const examples: Record<string, string> = {
 }
 
 export const specialties: Record<string, { name: string, group: string, count: number }> = data
-export const codes = Object.keys(data).sort((a, b) => specialties[a].name.localeCompare(specialties[b].name, 'uk')
-  || specialties[b].count - specialties[a].count)
+const byName = new Map(Object.keys(data).sort().map(id => [specialties[id].name, id]))
+export const codes = [...byName.values()].sort((a, b) => specialties[a].name.localeCompare(specialties[b].name, 'uk'))
+
+export function specialtyId(id: string) {
+  return byName.get(specialties[id]?.name) ?? id
+}
+
+export const programCounts: Record<string, number> = {}
+for (const [id, item] of Object.entries(specialties)) {
+  const key = specialtyId(id)
+  programCounts[key] = (programCounts[key] ?? 0) + item.count
+}
 
 const subjects: Record<string, string> = {
   A: 'humanities_social', B: 'humanities_social', C: 'humanities_social', D: 'business_economics',
@@ -50,5 +60,5 @@ export function uaChoice(code: string) {
 
 export function uaCode(interests?: string[]) {
   const value = interests?.[0]
-  return value?.startsWith('ua.') ? value.slice(3) : ''
+  return value?.startsWith('ua.') ? specialtyId(value.slice(3)) : ''
 }

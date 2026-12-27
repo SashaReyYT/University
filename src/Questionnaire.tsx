@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { draftKey, levels, readDraft, stages, type Draft, type Preferences } from './preferences'
 import { useOptions } from './useOptions'
 import { HelpFooter } from './Home'
-import { codes, examples, groups, specialties, uaChoice, uaCode } from './uaFields'
+import { codes, examples, groups, programCounts, specialties, uaChoice, uaCode } from './uaFields'
 import { Catalog } from './Catalog'
 import { AnswerSummary } from './Profile'
 import topics from './interests.json' with { type: 'json' }
@@ -169,8 +169,8 @@ export function Questionnaire() {
             <label>Спеціальність<select className="field" name="specialty" value={code === group ? '' : code}
               onChange={e => update(uaChoice(e.target.value || group))}>
               <option value="">{group ? 'Усі спеціальності галузі' : 'Знайди спеціальність за назвою'}</option>
-              {codes.filter(id => specialties[id].count && (!group || specialties[id].group === group)).map(id =>
-                <option key={id} value={id}>{specialties[id].name} · {id} ({specialties[id].count})</option>)}
+              {codes.filter(id => programCounts[id] && (!group || specialties[id].group === group)).map(id =>
+                <option key={id} value={id}>{specialties[id].name} ({programCounts[id]})</option>)}
             </select></label>
             <p>У дужках — кількість програм після 11 класу за даними ЄДЕБО за 2025 рік.</p>
           </>}
