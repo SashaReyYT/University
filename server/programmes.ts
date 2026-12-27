@@ -24,7 +24,7 @@ export async function filterOptions(questionnaire = false, bachelor = false) {
   const undergraduate = questionnaire || bachelor
   const programs = { some: { ...published(), degreeLevel: undergraduate ? 'bachelor' : undefined } }
   const options = { select: { code: true, name: true }, orderBy: { name: 'asc' } } as const
-  const [countries, fields, languages, specialties, universities] = await Promise.all([
+  const [countries, fields, languages, specialties, universities, stats] = await Promise.all([
     db.country.findMany({ ...options, where: { universities: { some: { programs } } } }),
     db.field.findMany({ ...options, where: undergraduate ? {} : { programs } }),
     db.language.findMany({ ...options, where: questionnaire ? {} : { programs } }),
@@ -33,10 +33,13 @@ export async function filterOptions(questionnaire = false, bachelor = false) {
       where: { programs }, orderBy: options.orderBy,
       select: { name: true, _count: { select: { programs: { where: programs.some } } } },
     }),
+    undergraduate ? [] : db.$queryRaw<{ questionnaires: number }[]>`
+      SELECT ((SELECT count(*) FROM university_archive.completions)
+            + (SELECT count(*) FROM "StudentProfile"))::int AS questionnaires`,
   ])
   const ukraineDirectoryOnly = questionnaire && !countries.some(c => c.code === 'UA')
   if (ukraineDirectoryOnly) countries.unshift({ code: 'UA', name: 'Україна' })
-  return { countries, ukraineDirectoryOnly, fields, languages, specialties, universities: universities.map(u => u.name),
+  return { questionnaires: stats[0]?.questionnaires, countries, ukraineDirectoryOnly, fields, languages, specialties, universities: universities.map(u => u.name),
     total: universities.reduce((sum, u) => sum + u._count.programs, 0) }
 }
 

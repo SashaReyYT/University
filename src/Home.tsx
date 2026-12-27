@@ -19,6 +19,7 @@ export function Home() {
             <div><dt>Університети</dt><dd>{options.universities.length}</dd></div>
             <div><dt>Країни</dt><dd>{options.countries.length}</dd></div>
             <div><dt>Програми</dt><dd>{options.total}</dd></div>
+            <div><dt>Анкети</dt><dd>{options.questionnaires}</dd></div>
           </dl>}
         </div>
         <img src={campus} alt="" width="1536" height="1024" fetchPriority="high" />
